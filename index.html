@@ -99,6 +99,7 @@
           <label for="preset-select" class="text-xs text-slate-400 font-medium">Sondage préchargé :</label>
           <select id="preset-select" class="bg-slate-900 text-amber-300 text-xs font-bold rounded px-2 py-1 border border-slate-700 outline-none cursor-pointer">
             <option value="EMI0113" selected>EMI0113 (0 – 301 m)</option>
+            <option value="EMI0112">EMI0112 (0 – 501 m)</option>
             <option value="EMI0106">EMI0106 (0 – 501 m)</option>
             <option value="EMI0105">EMI0105 (0 – 322 m)</option>
           </select>
@@ -420,6 +421,78 @@
         methods,
         runs: rawPasses.map(([from, to, rqd, tcr, diam]) => ({ from, to, rqd, tcr, diam })),
         diagLog: 'Sondage EMI0113 chargé (0.0 – 301.0 m | Passes PQ sans RQD de 0 à 17.5 m | Zone faillée BFS 147.2–148.0 m).'
+      };
+    }
+
+    function getPresetEMI0112() {
+      const lithology = [
+        { from: 0.0,   to: 5.5,   code: 'TIP', strati: 'ND'  },
+        { from: 5.5,   to: 74.0,  code: 'WMG', strati: 'BVR' },
+        { from: 74.0,  to: 74.8,  code: 'BQZ', strati: 'ND'  },
+        { from: 74.8,  to: 501.0, code: 'WMG', strati: 'BVR' }
+      ];
+      const stratigraphy = lithology.map(l => ({ from: l.from, to: l.to, code: l.strati }));
+      const diameters = [
+        { from: 0.0,  to: 9.5,   diam: 'PQ' },
+        { from: 9.5,  to: 501.0, diam: 'HQ' }
+      ];
+      const methods = [{ from: 0.0, to: 501.0, method: 'Core' }];
+
+      const rawPasses = [
+        [0.0, 2.5, null, 296, 'PQ'], [2.5, 6.0, null, 250, 'PQ'], [6.0, 9.5, 24, 400, 'PQ'],
+        [9.5, 14.5, 100, 260, 'HQ'], [14.5, 19.5, 100, 592, 'HQ'], [19.5, 23.5, 100, 502, 'HQ'],
+        [23.5, 28.5, 98, 506, 'HQ'], [28.5, 33.0, 95, 303, 'HQ'], [33.0, 38.0, 100, 516, 'HQ'],
+        [38.0, 43.0, 100, 492, 'HQ'], [43.0, 48.0, 93, 466, 'HQ'], [48.0, 52.5, 100, 500, 'HQ'],
+        [52.5, 57.5, 98, 509, 'HQ'], [57.5, 62.5, 100, 504, 'HQ'], [62.5, 66.8, 96, 427, 'HQ'],
+        [66.8, 70.6, 92, 382, 'HQ'], [70.6, 75.5, 100, 495, 'HQ'], [75.5, 80.5, 85, 508, 'HQ'],
+        [80.5, 85.5, 93, 506, 'HQ'], [85.5, 90.5, 98, 488, 'HQ'], [90.5, 95.5, 100, 516, 'HQ'],
+        [95.5, 100.5, 86, 500, 'HQ'], [100.5, 104.5, 95, 410, 'HQ'], [104.5, 109.5, 98, 473, 'HQ'],
+        [109.5, 114.5, 99, 497, 'HQ'], [114.5, 119.5, 100, 505, 'HQ'], [119.5, 124.5, 98, 498, 'HQ'],
+        [124.5, 129.5, 100, 509, 'HQ'], [129.5, 134.5, 100, 501, 'HQ'], [134.5, 139.5, 98, 493, 'HQ'],
+        [139.5, 144.5, 99, 511, 'HQ'], [144.5, 149.5, 100, 503, 'HQ'], [149.5, 154.5, 100, 494, 'HQ'],
+        [154.5, 159.5, 100, 507, 'HQ'], [159.5, 164.5, 100, 500, 'HQ'], [164.5, 169.5, 100, 499, 'HQ'],
+        [169.5, 174.5, 100, 495, 'HQ'], [174.5, 178.5, 100, 390, 'HQ'], [178.5, 183.2, 100, 470, 'HQ'],
+        [183.2, 188.2, 100, 503, 'HQ'], [188.2, 193.0, 100, 474, 'HQ'], [193.0, 197.2, 100, 425, 'HQ'],
+        [197.2, 202.5, 100, 524, 'HQ'], [202.5, 208.5, 100, 622, 'HQ'], [208.5, 213.4, 98, 491, 'HQ'],
+        [213.4, 218.0, 100, 453, 'HQ'], [218.0, 223.0, 100, 511, 'HQ'], [223.0, 228.0, 100, 494, 'HQ'],
+        [228.0, 232.3, 100, 435, 'HQ'], [232.3, 233.3, 98, 101, 'HQ'], [233.3, 238.2, 100, 489, 'HQ'],
+        [238.2, 243.4, 99, 517, 'HQ'], [243.4, 248.5, 86, 509, 'HQ'], [248.5, 252.4, 100, 392, 'HQ'],
+        [252.4, 256.6, 98, 416, 'HQ'], [256.6, 261.5, 97, 483, 'HQ'], [261.5, 266.5, 100, 508, 'HQ'],
+        [266.5, 271.5, 100, 503, 'HQ'], [271.5, 276.4, 100, 485, 'HQ'], [276.4, 281.2, 91, 482, 'HQ'],
+        [281.2, 286.5, 100, 525, 'HQ'], [286.5, 291.5, 98, 496, 'HQ'], [291.5, 296.2, 98, 474, 'HQ'],
+        [296.2, 301.5, 96, 524, 'HQ'], [301.5, 306.5, 90, 503, 'HQ'], [306.5, 311.5, 100, 497, 'HQ'],
+        [311.5, 312.6, 100, 107, 'HQ'], [312.6, 317.0, 100, 438, 'HQ'], [317.0, 322.1, 100, 513, 'HQ'],
+        [322.1, 323.0, 100, 83, 'HQ'],  [323.0, 324.2, 14, 116, 'HQ'], [324.2, 329.1, 100, 488, 'HQ'],
+        [329.1, 334.2, 100, 515, 'HQ'], [334.2, 339.3, 100, 509, 'HQ'], [339.3, 344.2, 100, 487, 'HQ'],
+        [344.2, 349.3, 100, 514, 'HQ'], [349.3, 353.4, 85, 408, 'HQ'], [353.4, 358.3, 100, 488, 'HQ'],
+        [358.3, 363.2, 100, 485, 'HQ'], [363.2, 368.2, 95, 503, 'HQ'], [368.2, 373.4, 88, 515, 'HQ'],
+        [373.4, 378.4, 100, 503, 'HQ'], [378.4, 383.4, 100, 503, 'HQ'], [383.4, 388.3, 100, 493, 'HQ'],
+        [388.3, 393.4, 100, 513, 'HQ'], [393.4, 398.3, 100, 494, 'HQ'], [398.3, 403.2, 100, 491, 'HQ'],
+        [403.2, 408.1, 100, 494, 'HQ'], [408.1, 413.2, 100, 514, 'HQ'], [413.2, 418.2, 100, 502, 'HQ'],
+        [418.2, 423.1, 99, 489, 'HQ'], [423.1, 428.1, 100, 502, 'HQ'], [428.1, 433.2, 98, 512, 'HQ'],
+        [433.2, 438.2, 99, 503, 'HQ'], [438.2, 443.4, 99, 516, 'HQ'], [443.4, 448.3, 100, 492, 'HQ'],
+        [448.3, 453.4, 99, 512, 'HQ'], [453.4, 458.2, 97, 480, 'HQ'], [458.2, 463.3, 100, 510, 'HQ'],
+        [463.3, 468.3, 100, 497, 'HQ'], [468.3, 473.5, 100, 520, 'HQ'], [473.5, 478.5, 98, 500, 'HQ'],
+        [478.5, 483.6, 100, 506, 'HQ'], [483.6, 488.6, 99, 504, 'HQ'], [488.6, 493.6, 100, 495, 'HQ'],
+        [493.6, 498.7, 100, 510, 'HQ'], [498.7, 501.0, 100, 196, 'HQ']
+      ];
+
+      return {
+        meta: {
+          project: 'Beauvoir',
+          activity: 'BVR Drilling NEW',
+          holeId: 'EMI0112',
+          exportDate: '12/07/2026',
+          pageCount: 38,
+          maxDepth: 501.0,
+          modeLabel: 'Données certifiées EMI0112 (38 pages)'
+        },
+        lithology,
+        stratigraphy,
+        diameters,
+        methods,
+        runs: rawPasses.map(([from, to, rqd, tcr, diam]) => ({ from, to, rqd, tcr, diam })),
+        diagLog: 'Sondage EMI0112 chargé (0.0 – 501.0 m | PQ 0–9.5 m, HQ 9.5–501 m | Veine BQZ à 74.0 m).'
       };
     }
 
@@ -854,6 +927,12 @@
         showToast('Sondage EMI0113 chargé (0 – 301 m)');
         return;
       }
+      if (cleanName.includes('EMI0112') || cleanName.includes('EM10112')) {
+        document.getElementById('preset-select').value = 'EMI0112';
+        applyDataset(getPresetEMI0112());
+        showToast('Sondage EMI0112 chargé (0 – 501 m)');
+        return;
+      }
       if (cleanName.includes('EMI0106') || cleanName.includes('EM10106')) {
         document.getElementById('preset-select').value = 'EMI0106';
         applyDataset(getPresetEMI0106());
@@ -1200,36 +1279,17 @@
       const subStep   = span > 380 ? 20 : 10;
       const majorStep = 50;
 
-      const startTick = Math.ceil(dStart / minorStep) * minorStep;
-      for (let d = startTick; d <= dEnd + 0.001; d += minorStep) {
-        const val = Math.round(d * 10) / 10;
-        const y = yOf(val);
-        const isMajor = Math.abs(val % majorStep) < 0.01 || val === 0;
-        const isSub = Math.abs(val % subStep) < 0.01;
-
-        if (isMajor) {
-          svg += `<line x1="${dc.x + 12}" y1="${y}" x2="${dc.x + 26}" y2="${y}" stroke="#0f172a" stroke-width="1.8"/>`;
-          svg += `<line x1="${dc.x + 26}" y1="${y}" x2="${dc.x + dc.w}" y2="${y}" stroke="#94a3b8" stroke-width="0.8"/>`;
-          svg += `<text x="${dc.x + dc.w - 6}" y="${y + 4}" text-anchor="end" font-size="11.5" font-weight="800" font-family="'JetBrains Mono',monospace" fill="#0f172a">${val}</text>`;
-        } else if (isSub) {
-          svg += `<line x1="${dc.x + 17}" y1="${y}" x2="${dc.x + 26}" y2="${y}" stroke="#0f172a" stroke-width="1.1"/>`;
-          if (pxPerMeter >= 3.2) {
-            svg += `<text x="${dc.x + dc.w - 6}" y="${y + 3.5}" text-anchor="end" font-size="10" font-weight="600" font-family="'JetBrains Mono',monospace" fill="#475569">${val}</text>`;
-          }
-        } else {
-          svg += `<line x1="${dc.x + 21}" y1="${y}" x2="${dc.x + 26}" y2="${y}" stroke="#64748b" stroke-width="0.8"/>`;
-        }
-      }
-
+      // 2. Colonne Lithology
       svg += `<g clip-path="url(#plot-clip)">`;
+      const veinCallouts = [];
       lithology.forEach(seg => {
         if (seg.to <= dStart || seg.from >= dEnd) return;
         const y1 = yOf(seg.from);
         const y2 = yOf(seg.to);
-        const h = Math.max(1.4, y2 - y1);
+        const h = Math.max(2.0, y2 - y1);
         const info = getLithoInfo(seg.code);
 
-        svg += `<rect x="${cols.litho.x}" y="${y1}" width="${cols.litho.w}" height="${h}" fill="url(#pat-${seg.code})" stroke="#0f172a" stroke-width="${info.isVein ? '0.7' : '1.0'}"/>`;
+        svg += `<rect x="${cols.litho.x}" y="${y1}" width="${cols.litho.w}" height="${h}" fill="url(#pat-${seg.code})" stroke="#0f172a" stroke-width="${info.isVein ? '0.9' : '1.0'}"/>`;
 
         const visY1 = Math.max(y1, plotTop);
         const visY2 = Math.min(y2, plotTop + plotH);
@@ -1241,10 +1301,42 @@
           const bw = Math.max(44, seg.code.length * 9 + 16);
           svg += `<rect x="${cx - bw / 2}" y="${midY - 9.5}" width="${bw}" height="19" rx="4" fill="#ffffff" fill-opacity="0.9" stroke="#0f172a" stroke-width="0.8"/>`;
           svg += `<text x="${cx}" y="${midY + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">${seg.code}</text>`;
-        } else if (info.isVein && visH >= 1.2) {
-          svg += `<text x="${cols.litho.x + cols.litho.w + 3}" y="${midY + 3}" font-size="8" font-weight="700" fill="#334155">${seg.code}</text>`;
+        } else if (seg.code === 'TIP' && visH >= 4) {
+          svg += `<text x="${cols.litho.x - 4}" y="${midY + 3}" text-anchor="end" font-size="8.5" font-weight="800" fill="#0f172a">TIP</text>`;
+        } else if (info.isVein && visH >= 1.0) {
+          veinCallouts.push({
+            code: seg.code,
+            from: seg.from,
+            to: seg.to,
+            midY
+          });
         }
       });
+
+      // Dessin des étiquettes de veines fines (BQZ, BFS, VQZ, UG) sur le côté gauche de Lithology
+      let lastCalloutY = -999;
+      veinCallouts.forEach(vc => {
+        const labelText = `${vc.code} (${vc.from.toFixed(1)}m)`;
+        const boxW = Math.max(58, labelText.length * 6.2 + 10);
+        const boxH = 15;
+        let boxY = vc.midY - boxH / 2;
+        if (boxY < plotTop + 2) boxY = plotTop + 2;
+        if (boxY + boxH > plotTop + plotH - 2) boxY = plotTop + plotH - boxH - 2;
+        if (Math.abs(boxY - lastCalloutY) < boxH + 3) {
+          boxY = Math.min(plotTop + plotH - boxH - 2, lastCalloutY + boxH + 3);
+        }
+        lastCalloutY = boxY;
+
+        const targetX = cols.litho.x;
+        const boxX = Math.max(4, cols.depth.x - 10);
+        const anchorEndX = boxX + boxW;
+
+        svg += `<line x1="${anchorEndX}" y1="${boxY + boxH / 2}" x2="${targetX}" y2="${vc.midY}" stroke="#0f172a" stroke-width="1"/>`;
+        svg += `<circle cx="${targetX}" cy="${vc.midY}" r="2.2" fill="#0f172a"/>`;
+        svg += `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="3.5" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>`;
+        svg += `<text x="${boxX + boxW / 2}" y="${boxY + 10.5}" text-anchor="middle" font-size="8.5" font-weight="800" font-family="'JetBrains Mono',monospace" fill="#0f172a">${labelText}</text>`;
+      });
+
       svg += `</g>`;
       svg += `<rect x="${cols.litho.x}" y="${plotTop}" width="${cols.litho.w}" height="${plotH}" fill="none" stroke="#0f172a" stroke-width="1.5"/>`;
 
@@ -1346,8 +1438,8 @@
       svg += `
         <g id="svg-crosshair" style="display:none; pointer-events:none;">
           <line id="ch-line" x1="16" y1="0" x2="${W - 16}" y2="0" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="4,3"/>
-          <rect id="ch-box" x="16" y="-10" width="66" height="20" rx="4" fill="#0f172a"/>
-          <text id="ch-txt" x="49" y="4" text-anchor="middle" font-size="10.5" font-weight="700" font-family="'JetBrains Mono',monospace" fill="#fbbf24">0.0 m</text>
+          <rect id="ch-box" x="14" y="-10" width="74" height="20" rx="4" fill="#0f172a"/>
+          <text id="ch-txt" x="51" y="4" text-anchor="middle" font-size="10.5" font-weight="700" font-family="'JetBrains Mono',monospace" fill="#fbbf24">0.0 m</text>
         </g>
         <rect id="svg-hit-area" x="16" y="${plotTop}" width="${W - 32}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>
       </svg>`;
@@ -1469,6 +1561,9 @@
         } else if (e.target.value === 'EMI0106') {
           applyDataset(getPresetEMI0106());
           showToast('Sondage EMI0106 affiché (0 – 501 m)');
+        } else if (e.target.value === 'EMI0112') {
+          applyDataset(getPresetEMI0112());
+          showToast('Sondage EMI0112 affiché (0 – 501 m)');
         } else {
           applyDataset(getPresetEMI0113());
           showToast('Sondage EMI0113 affiché (0 – 301 m)');
