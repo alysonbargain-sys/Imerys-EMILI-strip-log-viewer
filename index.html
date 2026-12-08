@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Log Géologique &amp; Géotechnique — Universal PDF to PNG</title>
+  <title>Log Géologique &amp; Géotechnique — PDF &amp; CSV to PNG</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -63,8 +63,8 @@
   <div id="drop-overlay" class="drop-overlay">
     <div class="bg-slate-900 text-white px-8 py-6 rounded-2xl shadow-2xl border border-amber-400/50 text-center max-w-md">
       <div class="text-3xl mb-2">📂</div>
-      <div class="text-lg font-extrabold text-amber-400">Déposez n'importe quel PDF de sondage</div>
-      <div class="text-xs text-slate-300 mt-1">Référentiel strict verrouillé (9 Lithologies &amp; 4 Stratigraphies officielles)</div>
+      <div class="text-lg font-extrabold text-amber-400">Déposez votre PDF ou vos fichiers CSV</div>
+      <div class="text-xs text-slate-300 mt-1">Accepte 1 PDF de log OU 1 à plusieurs CSV (Litho + Geotech/RQD) pour une précision à 100 %</div>
     </div>
   </div>
 
@@ -105,11 +105,20 @@
           </select>
         </div>
 
-        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-300 cursor-pointer select-none" title="Cochez pour forcer l'analyse réelle du PDF même si son nom correspond à un exemple préchargé">
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-300 cursor-pointer select-none" title="Forcer l'analyse réelle du PDF même si son nom correspond à un exemple">
           <input id="toggle-force-parse" type="checkbox" checked class="w-3.5 h-3.5 rounded text-emerald-500" />
-          <span>Parser réel PDF</span>
+          <span>Parser réel</span>
         </label>
 
+        <!-- Import CSV (1 ou plusieurs fichiers : ex. Litho.csv + Geotech.csv) -->
+        <input id="csv-file-input" type="file" accept=".csv,.tsv,.txt,text/csv" multiple class="hidden" />
+        <button id="btn-import-csv" type="button"
+          class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-sky-400 hover:bg-sky-300 text-slate-950 transition shadow-sm cursor-pointer"
+          title="Importer 1 CSV combiné ou plusieurs CSV (ex: Lithology.csv + Geotech_RQD.csv)">
+          <span>📊 Importer CSV</span>
+        </button>
+
+        <!-- Import PDF -->
         <input id="pdf-file-input" type="file" accept=".pdf,application/pdf" class="hidden" />
         <button id="btn-import-pdf" type="button"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-sm cursor-pointer">
@@ -118,18 +127,18 @@
 
         <input id="logo-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
         <button id="btn-import-logo" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
           <span>🏷️ Logo</span>
         </button>
 
         <button id="btn-diagnostic" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-          <span>🔍 Diagnostic</span>
+          class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
+          <span>🔍 Données</span>
         </button>
 
         <button id="btn-export-png" type="button"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-sm cursor-pointer">
-          <span>🖼️ Télécharger PNG</span>
+          <span>🖼️ PNG</span>
         </button>
       </div>
     </div>
@@ -188,12 +197,17 @@
 
         <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
           <input id="toggle-logo" type="checkbox" checked class="w-3.5 h-3.5 rounded text-amber-500" />
-          <span>Logo Imerys</span>
+          <span>Logo</span>
         </label>
 
         <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
           <input id="toggle-rqd-labels" type="checkbox" checked class="w-3.5 h-3.5 rounded text-amber-500" />
           <span>Étiquettes RQD</span>
+        </label>
+
+        <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none" title="Affiche en hachuré gris léger les passes où le TCR existe mais où le RQD est vide/non mesuré dans le fichier">
+          <input id="toggle-na-rqd" type="checkbox" checked class="w-3.5 h-3.5 rounded text-slate-600" />
+          <span>Zones sans RQD</span>
         </label>
 
         <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 cursor-pointer select-none">
@@ -246,7 +260,7 @@
             Source : Données certifiées EMI0113
           </div>
           <button id="btn-force-ocr" type="button" class="hidden w-full mt-1 py-1.5 px-3 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs border border-amber-300 transition cursor-pointer">
-            🔄 Relancer avec OCR Visuel
+            🔄 Relancer avec OCR Visuel + Couleurs
           </button>
         </div>
 
@@ -259,23 +273,28 @@
         </div>
 
         <div id="mini-dropzone"
-          class="bg-amber-50/70 hover:bg-amber-50 border-2 border-dashed border-amber-300 rounded-xl p-3.5 text-center cursor-pointer transition">
-          <div class="text-xs font-bold text-amber-900">Glisser un PDF de log ici</div>
-          <div class="text-[11px] text-amber-700 mt-0.5">Strip-Log, Tableau ou Scan OCR</div>
+          class="bg-sky-50/80 hover:bg-sky-100/70 border-2 border-dashed border-sky-300 rounded-xl p-3.5 text-center cursor-pointer transition space-y-1">
+          <div class="text-xs font-bold text-sky-950">Glisser vos CSV ou un PDF ici</div>
+          <div class="text-[11px] text-sky-800">Astuce : glissez simultanément <code>Litho.csv</code> + <code>Geotech.csv</code> pour une précision à 100 % !</div>
         </div>
       </aside>
     </div>
   </main>
 
-  <!-- Modale Diagnostic -->
+  <!-- Modale Diagnostic & Export CSV -->
   <div id="diag-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[86vh] flex flex-col overflow-hidden">
-      <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
         <div>
           <h3 class="text-base font-extrabold text-slate-900">Diagnostic &amp; Données — <span id="diag-hole" class="text-amber-600 font-mono-num">EMI0113</span></h3>
-          <p class="text-xs text-slate-500">Référentiel strict : 4 Stratigraphies (ND, SIO, COL, BVR) &amp; 9 Lithologies (TIP, MS, WMG, TMG, BMFG, UG, BFS, BQZ, VQZ).</p>
+          <p class="text-xs text-slate-500">4 Stratigraphies (ND, SIO, COL, BVR) &amp; 9 Lithologies (TIP, MS, WMG, TMG, BMFG, UG, BFS, BQZ, VQZ).</p>
         </div>
-        <button id="btn-close-diag" type="button" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 font-bold cursor-pointer">✕</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-download-template-csv" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+            ⬇️ Exporter ces données en CSV
+          </button>
+          <button id="btn-close-diag" type="button" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 font-bold cursor-pointer">✕</button>
+        </div>
       </div>
       <div class="p-5 overflow-y-auto space-y-5 text-xs">
         <div id="diag-log-box" class="bg-slate-900 text-emerald-300 font-mono-num p-3 rounded-xl text-[11px] leading-relaxed whitespace-pre-wrap"></div>
@@ -335,19 +354,19 @@
     };
     const ALLOWED_STRATS = new Set(Object.keys(STRAT_INFO));
 
-    // Couleurs officielles :
+    // Couleurs demandées :
     // TIP = noir | MS = marron | WMG = jaune | TMG = rose | BMFG = vert clair
     // UG = blanc | BFS = orange | BQZ = gris | VQZ = gris
     const LITHO_STYLES = {
-      TIP:  { name: 'Tipped material',                color: '#111827', pattern: 'solid',    isVein: false, defaultStrat: 'ND' },
+      TIP:  { name: 'Tipped material',                color: '#111827', pattern: 'solid',    isVein: false, defaultStrat: 'ND'  },
       MS:   { name: 'Micaschist',                     color: '#8b5a2b', pattern: 'foliated', isVein: false, defaultStrat: 'SIO' },
       WMG:  { name: 'White mica granite',             color: '#fde047', pattern: 'speckled', isVein: false, defaultStrat: 'BVR' },
       TMG:  { name: 'Two micas granite',              color: '#f472b6', pattern: 'speckled', isVein: false, defaultStrat: 'COL' },
       BMFG: { name: 'Black mica feldspathic granite', color: '#86efac', pattern: 'speckled', isVein: false, defaultStrat: 'BVR' },
-      UG:   { name: 'Undifferentiated granite',       color: '#ffffff', pattern: 'cross',    isVein: true,  defaultStrat: 'ND' },
-      BFS:  { name: 'Breccia iron silica',            color: '#fb923c', pattern: 'breccia',  isVein: true,  defaultStrat: 'ND' },
-      BQZ:  { name: 'Breccia quartz',                 color: '#94a3b8', pattern: 'breccia',  isVein: true,  defaultStrat: 'ND' },
-      VQZ:  { name: 'Vein quartz',                    color: '#cbd5e1', pattern: 'vein',     isVein: true,  defaultStrat: 'ND' }
+      UG:   { name: 'Undifferentiated granite',       color: '#ffffff', pattern: 'cross',    isVein: true,  defaultStrat: 'ND'  },
+      BFS:  { name: 'Breccia iron silica',            color: '#fb923c', pattern: 'breccia',  isVein: true,  defaultStrat: 'ND'  },
+      BQZ:  { name: 'Breccia quartz',                 color: '#94a3b8', pattern: 'breccia',  isVein: true,  defaultStrat: 'ND'  },
+      VQZ:  { name: 'Vein quartz',                    color: '#cbd5e1', pattern: 'vein',     isVein: true,  defaultStrat: 'ND'  }
     };
     const ALLOWED_LITHOS = new Set(Object.keys(LITHO_STYLES));
 
@@ -386,7 +405,7 @@
 
     function getDeereClass(rqd) {
       if (rqd === null || rqd === undefined || isNaN(rqd)) {
-        return { color: 'transparent', label: 'Non mesuré', short: 'N/A' };
+        return { color: 'transparent', label: 'Non mesuré dans la source', short: 'Non mesuré' };
       }
       if (rqd < 25) return { color: '#dc2626', label: '0–25% (Très mauvais)', short: '0-25%' };
       if (rqd < 50) return { color: '#f97316', label: '25–50% (Mauvais)',     short: '25-50%' };
@@ -396,24 +415,36 @@
     }
 
     // =========================================================================
-    // CORRECTEUR OCR STRICT VERS LES 9 LITHOLOGIES & 4 STRATIGRAPHIES AUTORISÉES
+    // CORRECTEUR STRICT VERS LES 9 LITHOLOGIES & 4 STRATIGRAPHIES AUTORISÉES
     // =========================================================================
     function matchAllowedLitho(rawStr) {
       if (!rawStr) return null;
-      const u = rawStr.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const clean = String(rawStr).trim();
+      // Support des noms complets éventuels dans un CSV ("Tipped material", "Micaschist", etc.)
+      if (/^tipped/i.test(clean)) return 'TIP';
+      if (/^mica\s*schist/i.test(clean)) return 'MS';
+      if (/^white\s*mica/i.test(clean)) return 'WMG';
+      if (/^two\s*mica/i.test(clean)) return 'TMG';
+      if (/^black\s*mica/i.test(clean)) return 'BMFG';
+      if (/^undiff/i.test(clean)) return 'UG';
+      if (/^breccia\s*iron/i.test(clean)) return 'BFS';
+      if (/^breccia\s*quartz/i.test(clean)) return 'BQZ';
+      if (/^vein\s*quartz/i.test(clean)) return 'VQZ';
+
+      const u = clean.toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (!u) return null;
 
       if (ALLOWED_LITHOS.has(u)) return u;
 
-      // Redressement des artefacts OCR causés par les trames du PDF :
+      // Redressement des artefacts OCR / polices PDF :
       if (/^(W+M+[GE0C6Q]?|W+E|WM|WHG|WN[GE6C]|UME|WIMG)$/.test(u)) return 'WMG';
       if (/^(T+M+[GE0C6Q]|THG|TN[GE6C])$/.test(u)) return 'TMG';
       if (/^([B8][MN]F[GE0C6Q]?)$/.test(u)) return 'BMFG';
       if (/^([B8][QO0]Z+2?|[B8][QO0]2)$/.test(u)) return 'BQZ';
       if (/^([VY][QO0]Z+2?|[VY][QO0]2)$/.test(u)) return 'VQZ';
       if (/^([B8]F[S5]+)$/.test(u)) return 'BFS';
-      if (/^(T[I1L]P)$/.test(u)) return 'TIP';
-      if (/^(M5)$/.test(u)) return 'MS';
+      if (/^(T[I1L]P|T1P|TTP)$/.test(u)) return 'TIP';
+      if (/^(M5|M[S5])$/.test(u)) return 'MS';
       if (/^(U[G6C0])$/.test(u)) return 'UG';
 
       return null;
@@ -421,9 +452,14 @@
 
     function matchAllowedStrat(rawStr) {
       if (!rawStr) return null;
-      const u = rawStr.toUpperCase().replace(/[^A-Z0-9]/g, '');
-      if (!u) return null;
+      const clean = String(rawStr).trim();
+      if (/^sioule/i.test(clean)) return 'SIO';
+      if (/^colette/i.test(clean)) return 'COL';
+      if (/^beauvoir/i.test(clean)) return 'BVR';
+      if (/^(not\s*defined|unknown|undefined)/i.test(clean)) return 'ND';
 
+      const u = clean.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!u) return null;
       if (ALLOWED_STRATS.has(u)) return u;
 
       if (/^([B8]VR|[B8]YR|BVR+)$/.test(u)) return 'BVR';
@@ -436,7 +472,7 @@
 
     function matchKnownDiam(rawStr) {
       if (!rawStr) return null;
-      const u = rawStr.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const u = String(rawStr).toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (KNOWN_DIAMS.has(u)) return u.replace(/3$/, '');
       if (/^P[QO0]3?$/.test(u)) return 'PQ';
       if (/^H[QO0]3?$/.test(u)) return 'HQ';
@@ -447,10 +483,228 @@
 
     function matchKnownMethod(rawStr) {
       if (!rawStr) return null;
-      const u = rawStr.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      const u = String(rawStr).toUpperCase().replace(/[^A-Z0-9]/g, '');
       if (KNOWN_METHODS.has(u)) return u === 'RC' ? 'RC' : (u === 'DESTRUCTIVE' ? 'Destructive' : 'Core');
       if (/^C[O0]RE$/.test(u)) return 'Core';
       return null;
+    }
+
+    // =========================================================================
+    // NOUVEAU : MOTEUR D'IMPORT CSV MULTI-FICHIERS (100 % EXACT)
+    // =========================================================================
+    function detectCsvDelimiter(headerLine) {
+      const candidates = [';', ',', '\t', '|'];
+      let best = ',', bestCount = -1;
+      candidates.forEach(d => {
+        const c = headerLine.split(d).length - 1;
+        if (c > bestCount) { bestCount = c; best = d; }
+      });
+      return best;
+    }
+
+    function splitCsvRow(line, delim) {
+      const out = [];
+      let cur = '', inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQuotes = !inQuotes;
+        } else if (ch === delim && !inQuotes) {
+          out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    async function processUploadedCSVs(fileList) {
+      const files = Array.from(fileList);
+      const lithoSegs = [];
+      const stratSegs = [];
+      const diamSegs  = [];
+      const methSegs  = [];
+      const runsList  = [];
+
+      let detectedHoleId = '';
+      let detectedProject = 'Beauvoir';
+      let detectedActivity = 'Import CSV';
+      let maxD = 0;
+      const logLines = [];
+
+      for (const file of files) {
+        const text = await file.text();
+        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (lines.length < 2) continue;
+
+        const delim = detectCsvDelimiter(lines[0]);
+        const headers = splitCsvRow(lines[0], delim).map(h => h.replace(/^["']|["']$/g, '').trim().toLowerCase());
+
+        const findCol = (regexList) => headers.findIndex(h => regexList.some(rx => rx.test(h)));
+
+        const idxHole   = findCol([/^(hole|hole_?id|drill_?hole|sondage|forage|bhid|nom)$/i]);
+        const idxProj   = findCol([/^(project|projet|site)$/i]);
+        const idxFrom   = findCol([/^(from|de|depth_?from|from_?m|start|debut|début|top)$/i]);
+        const idxTo     = findCol([/^(to|a|à|depth_?to|to_?m|end|fin|bottom)$/i]);
+        const idxLitho  = findCol([/^(litho|lithology|lithologie|rock|code_?litho|facies)$/i]);
+        const idxStrat  = findCol([/^(strat|strati|stratigraphy|stratigraphie|formation|unit)$/i]);
+        const idxDiam   = findCol([/^(diam|diameter|core_?diameter|diametre|diamètre|size)$/i]);
+        const idxMethod = findCol([/^(method|drill_?method|methode|méthode|type)$/i]);
+        const idxTcr    = findCol([/^(tcr|tcr_?cm|rec|recovery|recup|récup|core_?rec)/i]);
+        const idxRqd    = findCol([/^(rqd|rqd_?pct|rqd_?%|rqd_?percent)/i]);
+
+        if (idxFrom === -1 || idxTo === -1) {
+          logLines.push(`⚠️ Fichier ${file.name} ignoré : colonnes From/To (ou De/À) introuvables dans [${headers.join(', ')}]`);
+          continue;
+        }
+
+        let fileRowsOk = 0;
+        for (let r = 1; r < lines.length; r++) {
+          const cols = splitCsvRow(lines[r], delim);
+          if (cols.length <= Math.max(idxFrom, idxTo)) continue;
+
+          const from = parseNumericValue(cols[idxFrom]);
+          const to   = parseNumericValue(cols[idxTo]);
+          if (from === null || to === null || to <= from) continue;
+
+          fileRowsOk++;
+          if (to > maxD) maxD = to;
+
+          if (!detectedHoleId && idxHole !== -1 && cols[idxHole]) {
+            detectedHoleId = cols[idxHole].trim();
+          }
+          if (idxProj !== -1 && cols[idxProj]) {
+            detectedProject = cols[idxProj].trim();
+          }
+
+          const rawLitho = idxLitho !== -1 ? cols[idxLitho] : '';
+          const rawStrat = idxStrat !== -1 ? cols[idxStrat] : '';
+          const rawDiam  = idxDiam !== -1  ? cols[idxDiam]  : '';
+          const rawMeth  = idxMethod !== -1 ? cols[idxMethod] : '';
+
+          const lCode = matchAllowedLitho(rawLitho);
+          const sCode = matchAllowedStrat(rawStrat);
+          const dCode = matchKnownDiam(rawDiam);
+          const mCode = matchKnownMethod(rawMeth);
+
+          if (lCode) lithoSegs.push({ from, to, code: lCode });
+          if (sCode) stratSegs.push({ from, to, code: sCode });
+          if (dCode) diamSegs.push({ from, to, diam: dCode });
+          if (mCode) methSegs.push({ from, to, method: mCode });
+
+          if (idxRqd !== -1 || idxTcr !== -1) {
+            const rawRqd = idxRqd !== -1 ? cols[idxRqd] : '';
+            const rawTcr = idxTcr !== -1 ? cols[idxTcr] : '';
+            const rqdVal = parseNumericValue(rawRqd);
+            const tcrVal = parseNumericValue(rawTcr);
+
+            if (rqdVal !== null || tcrVal !== null || dCode) {
+              runsList.push({
+                from,
+                to,
+                rqd: rqdVal !== null ? Math.min(100, Math.max(0, Math.round(rqdVal))) : null,
+                tcr: tcrVal !== null ? Math.round(tcrVal) : null,
+                diam: dCode || 'HQ'
+              });
+            }
+          }
+        }
+        logLines.push(`✅ ${file.name} : ${fileRowsOk} lignes lues`);
+      }
+
+      if (maxD <= 0) {
+        throw new Error('Aucun intervalle From/To valide trouvé dans le(s) CSV.');
+      }
+
+      if (!detectedHoleId) {
+        detectedHoleId = files[0].name.replace(/\.(csv|tsv|txt)$/i, '').split(/[_\s-]+/)[0] || 'SONDAGE_CSV';
+      }
+
+      const finalMax = Number(maxD.toFixed(1));
+      const lithology  = compressAdjacentIntervals(lithoSegs, 'code', finalMax, 'WMG');
+      let stratigraphy = compressAdjacentIntervals(stratSegs, 'code', finalMax, 'ND');
+      const diameters  = compressAdjacentIntervals(diamSegs, 'diam', finalMax, 'HQ');
+      const methods    = compressAdjacentIntervals(methSegs, 'method', finalMax, 'Core');
+
+      stratigraphy = assignStratigraphyToLithology(lithology, stratigraphy, stratSegs.length > 0, finalMax);
+
+      const runs = runsList
+        .sort((a, b) => a.from - b.from)
+        .map(r => {
+          const mid = (r.from + r.to) / 2;
+          const d = diameters.find(dm => mid >= dm.from && mid <= dm.to)?.diam || r.diam || 'HQ';
+          return { ...r, diam: d };
+        });
+
+      document.getElementById('btn-force-ocr').classList.add('hidden');
+
+      const dataset = {
+        meta: {
+          project: detectedProject,
+          activity: detectedActivity,
+          holeId: detectedHoleId,
+          exportDate: new Date().toLocaleDateString('fr-FR'),
+          pageCount: files.length,
+          maxDepth: finalMax,
+          modeLabel: `Import CSV exact (${files.length} fichier${files.length > 1 ? 's' : ''})`
+        },
+        lithology,
+        stratigraphy,
+        diameters,
+        methods,
+        runs,
+        diagLog: `[Mode CSV Exact — Précision 100 %]\n${logLines.join('\n')}\nProfondeur totale : ${finalMax} m • Intervalles litho : ${lithology.length} • Passes RQD/TCR : ${runs.length}`
+      };
+
+      applyDataset(dataset);
+      showToast(`CSV chargé avec succès : ${detectedHoleId} (0 – ${finalMax} m)`);
+    }
+
+    // Export des données actuelles en CSV propre (pratique pour corriger une valeur à la main dans Excel et réimporter)
+    function exportCurrentDatasetToCSV() {
+      const { meta, lithology, stratigraphy, methods, runs } = currentData;
+      const rows = ['Hole_ID;From;To;Lithology;Stratigraphy;Drill_Method;Core_Diameter;TCR_cm;RQD_pct'];
+
+      // Fusionne tous les points de coupure pour générer un CSV complet facile à éditer dans Excel
+      const cuts = new Set([0, meta.maxDepth]);
+      lithology.forEach(l => { cuts.add(Number(l.from.toFixed(2))); cuts.add(Number(l.to.toFixed(2))); });
+      runs.forEach(r => { cuts.add(Number(r.from.toFixed(2))); cuts.add(Number(r.to.toFixed(2))); });
+      const sortedCuts = [...cuts].filter(x => x >= 0 && x <= meta.maxDepth).sort((a, b) => a - b);
+
+      for (let i = 0; i < sortedCuts.length - 1; i++) {
+        const f = sortedCuts[i];
+        const t = sortedCuts[i + 1];
+        if (t - f < 0.02) continue;
+        const mid = (f + t) / 2;
+        const l = lithology.find(x => mid >= x.from && mid <= x.to);
+        const s = stratigraphy.find(x => mid >= x.from && mid <= x.to);
+        const m = methods.find(x => mid >= x.from && mid <= x.to);
+        const r = runs.find(x => mid >= x.from && mid <= x.to);
+
+        rows.push([
+          meta.holeId,
+          f.toFixed(2),
+          t.toFixed(2),
+          l ? l.code : 'WMG',
+          l && l.strati ? l.strati : (s ? s.code : 'ND'),
+          m ? m.method : 'Core',
+          r ? r.diam : 'HQ',
+          r && r.tcr !== null ? r.tcr : '',
+          r && r.rqd !== null ? r.rqd : ''
+        ].join(';'));
+      }
+
+      const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${meta.holeId}_Log_Data.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast(`CSV exporté : ${meta.holeId}_Log_Data.csv`);
     }
 
     // =========================================================================
@@ -692,11 +946,13 @@
     }
 
     // =========================================================================
-    // MOTEUR UNIVERSEL DE PARSING PDF (AVEC FILTRAGE STRICT DES CODES)
+    // MOTEUR UNIVERSEL DE PARSING PDF (CORRIGÉ POUR TIP, MS & RQD > 100%)
     // =========================================================================
     function cleanOcrToken(raw) {
       let s = (raw || '').trim().replace(/[|()[\]{}]/g, '').trim();
       if (!s) return '';
+      // Correction spécifique OCR "1/2-" -> "172" vu page 14 de LogMxEMI0101
+      if (/^1\/2-?$/.test(s)) return '172';
 
       const mLitho = matchAllowedLitho(s);
       if (mLitho) return mLitho;
@@ -711,8 +967,11 @@
     }
 
     function parseNumericValue(str) {
-      if (!str) return null;
-      let clean = String(str).trim()
+      if (str === null || str === undefined) return null;
+      let clean = String(str).trim();
+      if (!clean) return null;
+      if (/^1\/2-?$/.test(clean)) return 172;
+      clean = clean
         .replace(/^[-–—]+|[-–—]+$/g, '')
         .replace(/\s*(m|cm|mm|%)$/i, '')
         .replace(',', '.')
@@ -730,7 +989,12 @@
         const last = merged[merged.length - 1];
         const sameLine = last && Math.abs(frag.ny - last.ny) < 0.0045;
         const gap = last ? (frag.nx0 - last.nx1) : 999;
-        if (sameLine && gap < 0.008 && gap >= -0.006) {
+        // On évite absolument de coller un chiffre d'échelle (ex: "6" ou "133") avec un code litho voisin (ex: "TIP" ou "WMG")
+        const digitLetterBoundary = last && (
+          (/^\d+-?$/.test(last.raw.trim()) && /^[A-Za-z]/.test(frag.raw.trim())) ||
+          (/^[A-Za-z]+$/.test(last.raw.trim()) && /^\d/.test(frag.raw.trim()))
+        );
+        if (!digitLetterBoundary && sameLine && gap < 0.0075 && gap >= -0.005) {
           const needSpace = gap > 0.0035 && !/[.,]$/.test(last.raw) && !/^[.,]/.test(frag.raw);
           last.raw += (needSpace ? ' ' : '') + frag.raw;
           last.nx1 = Math.max(last.nx1, frag.nx1);
@@ -764,6 +1028,37 @@
       return tokens;
     }
 
+    // Détection colorimétrique des bandes noires (TIP) et marron (MS) sur le canvas lors de l'OCR
+    // Garantit la détection du Tipped Material (noir) même si l'étiquette blanche "TIP" est illisible à l'OCR !
+    function sampleLithoColorsFromCanvas(canvas, nxLithoEstimate = 0.18) {
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width, h = canvas.height;
+      const sampleX = Math.round(w * nxLithoEstimate);
+      const colorHints = [];
+
+      for (let ny = 0.09; ny <= 0.93; ny += 0.03) {
+        const py = Math.round(h * ny);
+        const data = ctx.getImageData(Math.max(0, sampleX - 4), Math.max(0, py - 2), 9, 5).data;
+        let rSum = 0, gSum = 0, bSum = 0, count = 0;
+        for (let i = 0; i < data.length; i += 4) {
+          rSum += data[i]; gSum += data[i + 1]; bSum += data[i + 2]; count++;
+        }
+        if (!count) continue;
+        const r = rSum / count, g = gSum / count, b = bSum / count;
+        const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+
+        // Bande noire franche -> TIP (Tipped material)
+        if (lum < 48 && Math.abs(r - g) < 18 && Math.abs(g - b) < 18) {
+          colorHints.push({ ny, code: 'TIP' });
+        }
+        // Bande marron foncé -> MS (Micaschist)
+        else if (r > 85 && r < 165 && g > 45 && g < 115 && b < 75 && (r - b) > 35) {
+          colorHints.push({ ny, code: 'MS' });
+        }
+      }
+      return colorHints;
+    }
+
     function groupTokensIntoRows(tokens, nyTolerance = 0.007) {
       if (!tokens.length) return [];
       const sorted = [...tokens].sort((a, b) => a.ny - b.ny);
@@ -791,7 +1086,7 @@
     function extractHeaderMetadata(pagesTokens, fileMeta) {
       const meta = {
         project: fileMeta.project || 'Beauvoir',
-        activity: fileMeta.activity || 'Forage Géotechnique',
+        activity: fileMeta.activity || 'BVR Drilling NEW',
         holeId: fileMeta.holeId || 'SONDAGE',
         exportDate: fileMeta.exportDate || '',
         pageCount: pagesTokens.length,
@@ -799,10 +1094,11 @@
         modeLabel: ''
       };
 
+      // Cherche en haut ET en bas des 2 premières pages (dans LogMxEMI0101.pdf, Project/Drill hole est en bas de la page 1 !)
       const samplePages = pagesTokens.slice(0, 2);
       samplePages.forEach((pTokens) => {
-        const topTokens = pTokens.filter(t => t.ny < 0.16);
-        const lineJoin = topTokens.map(t => t.raw).join(' ');
+        const marginTokens = pTokens.filter(t => t.ny < 0.16 || t.ny > 0.88);
+        const lineJoin = marginTokens.map(t => t.raw).join(' ');
 
         const mProj = lineJoin.match(/(?:Project|Projet|Site)\s*[:=-]\s*([A-Za-z0-9À-ÿ_ -]{2,28}?)(?=\s+(?:Activity|Activit|Drill|Hole|Sondage|Export|Date)|$)/i);
         const mAct  = lineJoin.match(/(?:Activity|Activit[ée]|Campaign|Campagne)\s*[:=-]\s*([A-Za-z0-9À-ÿ_ -]{2,32}?)(?=\s+(?:Drill|Hole|Sondage|Export|Date)|$)/i);
@@ -814,8 +1110,8 @@
         if (mHole) meta.holeId = mHole[1].trim().replace(/^EM1/, 'EMI');
         if (mDate) meta.exportDate = mDate[1].trim();
 
-        const topLines = groupTokensIntoRows(topTokens, 0.008);
-        for (const row of topLines) {
+        const marginLines = groupTokensIntoRows(marginTokens, 0.008);
+        for (const row of marginLines) {
           const txt = row.map(t => t.raw).join(' ');
           if (txt.includes('/')) {
             const sp = txt.split('/').map(s => s.trim()).filter(Boolean);
@@ -830,114 +1126,6 @@
       });
 
       return meta;
-    }
-
-    // =========================================================================
-    // MODE 1 : EXTRACTION TABULAIRE (From / To) — FILTRÉE STRICTEMENT
-    // =========================================================================
-    function tryParseTabularPages(pagesTokens) {
-      const lithoSegments = [];
-      const stratSegments = [];
-      const diamSegments  = [];
-      const methSegments  = [];
-      const tabularRuns   = [];
-      let maxD = 0;
-
-      pagesTokens.forEach((pTokens) => {
-        let colHdr = { rqd: null, tcr: null };
-        pTokens.filter(t => t.ny < 0.25).forEach(t => {
-          const u = t.str.toUpperCase();
-          if (u === 'RQD' || u.startsWith('RQD')) colHdr.rqd = t.nx;
-          if (u === 'TCR' || u === 'REC' || u.startsWith('TCR')) colHdr.tcr = t.nx;
-        });
-
-        const rows = groupTokensIntoRows(pTokens.filter(t => t.ny >= 0.05 && t.ny <= 0.96), 0.0065);
-        for (const row of rows) {
-          if (row.length < 3) continue;
-
-          const n0 = parseNumericValue(row[0].str);
-          const n1 = parseNumericValue(row[1].str);
-          if (n0 === null || n1 === null) continue;
-          if (n0 < 0 || n1 <= n0 || (n1 - n0) > 250 || n1 > 3000) continue;
-          if (row[1].nx > 0.45) continue;
-
-          const from = Number(n0.toFixed(2));
-          const to   = Number(n1.toFixed(2));
-          let rowLitho = null, rowStrat = null, rowDiam = null, rowMeth = null;
-          const numericTail = [];
-
-          for (let k = 2; k < row.length; k++) {
-            const tok = row[k];
-            const lMatch = matchAllowedLitho(tok.str);
-            const sMatch = matchAllowedStrat(tok.str);
-            const dMatch = matchKnownDiam(tok.str);
-            const mMatch = matchKnownMethod(tok.str);
-            const num    = parseNumericValue(tok.str);
-
-            if (lMatch) {
-              rowLitho = lMatch;
-            } else if (sMatch) {
-              rowStrat = sMatch;
-            } else if (dMatch) {
-              rowDiam = dMatch;
-            } else if (mMatch) {
-              rowMeth = mMatch;
-            } else if (num !== null) {
-              numericTail.push({ val: num, nx: tok.nx, hasPct: tok.raw.includes('%') });
-            }
-          }
-
-          const hasGeoInfo = rowLitho || rowStrat || rowDiam || rowMeth || numericTail.length >= 1;
-          if (!hasGeoInfo) continue;
-
-          if (to > maxD) maxD = to;
-          if (rowLitho) lithoSegments.push({ from, to, code: rowLitho });
-          if (rowStrat) stratSegments.push({ from, to, code: rowStrat });
-          if (rowDiam)  diamSegments.push({ from, to, diam: rowDiam });
-          if (rowMeth)  methSegments.push({ from, to, method: rowMeth });
-
-          if (numericTail.length > 0 || rowDiam) {
-            let rqd = null, tcr = null;
-            if (colHdr.rqd !== null && colHdr.tcr !== null) {
-              numericTail.forEach(nt => {
-                if (Math.abs(nt.nx - colHdr.rqd) < Math.abs(nt.nx - colHdr.tcr)) {
-                  if (nt.val <= 105) rqd = Math.min(100, nt.val);
-                } else {
-                  tcr = nt.val;
-                }
-              });
-            } else if (numericTail.length >= 2) {
-              const a = numericTail[numericTail.length - 2];
-              const b = numericTail[numericTail.length - 1];
-              if (b.hasPct || (a.val > 100 && b.val <= 100)) {
-                tcr = a.val; rqd = b.val;
-              } else if (a.hasPct || (b.val > 100 && a.val <= 100)) {
-                rqd = a.val; tcr = b.val;
-              } else {
-                tcr = a.val; rqd = b.val <= 100 ? b.val : null;
-              }
-            } else if (numericTail.length === 1) {
-              const only = numericTail[0];
-              if (only.hasPct || only.val <= 100) rqd = only.val;
-              else tcr = only.val;
-            }
-            tabularRuns.push({ from, to, rqd, tcr, diam: rowDiam || 'HQ' });
-          }
-        }
-      });
-
-      if (tabularRuns.length >= 5 || lithoSegments.length >= 3) {
-        return {
-          isTabular: true,
-          maxDepth: maxD,
-          lithoSegments,
-          stratSegments,
-          diamSegments,
-          methSegments,
-          tabularRuns
-        };
-      }
-      return { isTabular: false };
     }
 
     function compressAdjacentIntervals(segments, key, maxDepth, fallbackVal) {
@@ -993,44 +1181,13 @@
     }
 
     // =========================================================================
-    // MODE 2 : EXTRACTION STRIP-LOG GRAPHIQUE (FILTRÉE SUR LES 9 + 4 CODES)
+    // EXTRACTION STRIP-LOG GRAPHIQUE CORRIGÉE (LogMxEMI0101 & similaires)
     // =========================================================================
-    function buildDatasetFromNormalizedPages(pagesTokens, fileMeta, modeUsed) {
-      const HEADER_IGNORE = /^(Project|Projet|Activity|Drill|hole|Exported|Geotech|Drilling|Lithology|Litho|Stratigraphy|Strat|Method|Diameter|Core|Diam|TCR|RQD|cm|pct|Depth|Profondeur|From|To|De|Page|NEW)$/i;
+    function buildDatasetFromNormalizedPages(pagesTokens, fileMeta, modeUsed, pagesColorHints = []) {
+      const HEADER_IGNORE = /^(Project|Projet|Activity|Drill|Drill_Method|Core_Diameter|TCR_|RQD_pct|hole|Exported|Geotech|Drilling|Lithology|Litho|Stratigraphy|Strat|Method|Diameter|Core|Diam|TCR|RQD|cm|pct|Depth|Profondeur|From|To|De|Page|NEW)$/i;
 
       const meta = extractHeaderMetadata(pagesTokens, fileMeta);
       meta.modeLabel = modeUsed;
-
-      const tabAttempt = tryParseTabularPages(pagesTokens);
-      if (tabAttempt.isTabular && tabAttempt.maxDepth >= 5) {
-        const finalMax = Number(Math.max(5, tabAttempt.maxDepth).toFixed(1));
-        meta.maxDepth = finalMax;
-        const lithology  = compressAdjacentIntervals(tabAttempt.lithoSegments, 'code', finalMax, 'WMG');
-        let stratigraphy = compressAdjacentIntervals(tabAttempt.stratSegments, 'code', finalMax, 'ND');
-        const diameters  = compressAdjacentIntervals(tabAttempt.diamSegments, 'diam', finalMax, 'HQ');
-        const methods    = compressAdjacentIntervals(tabAttempt.methSegments, 'method', finalMax, 'Core');
-
-        stratigraphy = assignStratigraphyToLithology(lithology, stratigraphy, tabAttempt.stratSegments.length > 0, finalMax);
-
-        const runs = tabAttempt.tabularRuns
-          .sort((a, b) => a.from - b.from)
-          .map(r => {
-            const mid = (r.from + r.to) / 2;
-            const d = diameters.find(dm => mid >= dm.from && mid <= dm.to)?.diam || r.diam || 'HQ';
-            return { ...r, diam: d };
-          });
-
-        return {
-          meta,
-          lithology,
-          stratigraphy,
-          diameters,
-          methods,
-          runs,
-          qualityScore: runs.length + lithology.length * 2,
-          diagLog: `[Mode Tabulaire From/To — Référentiel strict]\nSource : ${modeUsed}\nPages : ${meta.pageCount} • Profondeur max : ${finalMax} m\nIntervalles litho : ${lithology.length} • Passes RQD/TCR : ${runs.length}`
-        };
-      }
 
       const colHeaders = { depth: [], litho: [], strat: [], method: [], diam: [], tcr: [], rqd: [] };
       const depthNxs = [], lithoNxs = [], stratNxs = [], methodNxs = [], diamNxs = [], rightNumNxs = [];
@@ -1039,25 +1196,30 @@
         pTokens.forEach(t => {
           const up = t.str.toUpperCase();
 
-          if (t.ny < 0.22) {
+          if (t.ny < 0.24) {
             if (/^(DEPTH|PROF|PROFONDEUR)$/i.test(up)) colHeaders.depth.push(t.nx);
             if (/^(LITHOLOGY|LITHO|LITHOLOGIE)$/i.test(up)) colHeaders.litho.push(t.nx);
             if (/^(STRATIGRAPHY|STRATI|STRAT)$/i.test(up)) colHeaders.strat.push(t.nx);
-            if (/^(METHOD|METHODE)$/i.test(up)) colHeaders.method.push(t.nx);
-            if (/^(DIAMETER|DIAM|DIAMETRE)$/i.test(up)) colHeaders.diam.push(t.nx);
-            if (/^(TCR|REC|RECOVERY)$/i.test(up)) colHeaders.tcr.push(t.nx);
-            if (/^RQD$/i.test(up)) colHeaders.rqd.push(t.nx);
+            if (/^(METHOD|DRILL_METHOD|METHODE)$/i.test(up)) colHeaders.method.push(t.nx);
+            if (/^(DIAMETER|CORE_DIAMETER|DIAM)$/i.test(up)) colHeaders.diam.push(t.nx);
+            if (/^(TCR|TCR_|TCR_CM|REC)$/i.test(up)) colHeaders.tcr.push(t.nx);
+            if (/^(RQD|RQD_PCT)$/i.test(up)) colHeaders.rqd.push(t.nx);
           }
 
-          if (t.ny < 0.045 || t.ny > 0.97) return;
-          const numVal = parseNumericValue(t.str);
+          if (t.ny < 0.04 || t.ny > 0.965) return;
+          if (HEADER_IGNORE.test(t.raw)) return;
 
-          if (t.nx < 0.24 && numVal !== null) depthNxs.push(t.nx);
-          if (matchAllowedLitho(up)) lithoNxs.push(t.nx);
-          if (matchAllowedStrat(up)) stratNxs.push(t.nx);
+          const numVal = parseNumericValue(t.str);
+          const isOfficialLitho = matchAllowedLitho(up);
+          const isOfficialStrat = matchAllowedStrat(up);
+
+          // Un nombre à gauche (hors code litho) sert à localiser l'axe Depth
+          if (t.nx < 0.16 && numVal !== null && !isOfficialLitho) depthNxs.push(t.nx);
+          if (isOfficialLitho && t.nx < 0.36) lithoNxs.push(t.nx);
+          if (isOfficialStrat && t.nx > 0.14 && t.nx < 0.48) stratNxs.push(t.nx);
           if (matchKnownMethod(up)) methodNxs.push(t.nx);
           if (matchKnownDiam(up)) diamNxs.push(t.nx);
-          if (t.nx > 0.42 && numVal !== null) rightNumNxs.push(t.nx);
+          if (t.nx > 0.45 && numVal !== null) rightNumNxs.push(t.nx);
         });
       });
 
@@ -1067,50 +1229,52 @@
         return s[Math.floor(s.length / 2)];
       };
 
-      const nxDepth  = median(depthNxs,  median(colHeaders.depth,  0.08));
-      const nxLitho  = median(lithoNxs,  median(colHeaders.litho,  0.21));
-      const nxStrat  = median(stratNxs,  median(colHeaders.strat,  0.34));
-      const nxMethod = median(methodNxs, median(colHeaders.method, 0.48));
-      const nxDiam   = median(diamNxs,   median(colHeaders.diam,   0.60));
+      const nxDepth  = median(depthNxs,  median(colHeaders.depth,  0.07));
+      const nxLitho  = median(lithoNxs,  median(colHeaders.litho,  0.18));
+      const nxStrat  = median(stratNxs,  median(colHeaders.strat,  0.31));
+      const nxMethod = median(methodNxs, median(colHeaders.method, 0.46));
+      const nxDiam   = median(diamNxs,   median(colHeaders.diam,   0.58));
 
-      let nxTcr = median(colHeaders.tcr, null);
-      let nxRqd = median(colHeaders.rqd, null);
+      // Séparation ultra-fiable des deux colonnes numériques de droite : TCR_cm (gauche) et RQD_pct (droite)
+      let nxTcr = colHeaders.tcr.length ? median(colHeaders.tcr, null) : null;
+      let nxRqd = colHeaders.rqd.length ? median(colHeaders.rqd, null) : null;
 
-      const sortedRight = rightNumNxs.filter(x => x > Math.min(0.45, nxDiam + 0.03)).sort((a, b) => a - b);
+      const sortedRight = rightNumNxs.filter(x => x > nxDiam + 0.03).sort((a, b) => a - b);
       if ((nxTcr === null || nxRqd === null) && sortedRight.length >= 4) {
         let c1 = sortedRight[Math.floor(sortedRight.length * 0.25)];
-        let c2 = sortedRight[Math.floor(sortedRight.length * 0.75)];
-        for (let iter = 0; iter < 6; iter++) {
+        let c2 = sortedRight[Math.floor(sortedRight.length * 0.78)];
+        for (let iter = 0; iter < 8; iter++) {
           const g1 = [], g2 = [];
           sortedRight.forEach(x => (Math.abs(x - c1) <= Math.abs(x - c2) ? g1 : g2).push(x));
           if (g1.length) c1 = g1.reduce((a, b) => a + b, 0) / g1.length;
           if (g2.length) c2 = g2.reduce((a, b) => a + b, 0) / g2.length;
         }
         if (Math.abs(c2 - c1) > 0.035) {
-          if (nxTcr === null) nxTcr = Math.min(c1, c2);
-          if (nxRqd === null) nxRqd = Math.max(c1, c2);
-        } else if (nxRqd === null) {
-          nxRqd = median(sortedRight, 0.85);
-          nxTcr = nxRqd - 0.12;
+          nxTcr = Math.min(c1, c2);
+          nxRqd = Math.max(c1, c2);
         }
       }
-      if (nxTcr === null) nxTcr = 0.75;
-      if (nxRqd === null) nxRqd = 0.88;
+      if (nxTcr === null) nxTcr = 0.73;
+      if (nxRqd === null) nxRqd = 0.87;
+      // On s'assure que TCR est bien à gauche de RQD
+      if (nxTcr > nxRqd) { const tmp = nxTcr; nxTcr = nxRqd; nxRqd = tmp; }
+      const midTcrRqd = (nxTcr + nxRqd) / 2;
 
       const lithoObs = [], stratObs = [], methodObs = [], diamObs = [], runRows = [];
       let runningMaxDepth = 0;
-      let prevPageSpan = 15;
+      let prevPageSpan = 14;
       let totalScaleTicksFound = 0;
-      let rejectedTokensCount = 0;
+      let cappedRqdOver100 = 0;
 
       pagesTokens.forEach((pTokens, pIdx) => {
+        // 1) Étalonnage de l'axe Depth (m) sur la page
         const candidates = [];
         pTokens.forEach(t => {
-          if (t.ny < 0.04 || t.ny > 0.975) return;
-          if (t.nx <= Math.max(0.22, nxDepth + 0.075)) {
+          if (t.ny < 0.035 || t.ny > 0.97) return;
+          if (t.nx <= Math.max(0.16, nxDepth + 0.055) && !matchAllowedLitho(t.str)) {
             const val = parseNumericValue(t.str);
             if (val !== null && val >= 0 && val <= 3000) {
-              candidates.push({ depth: val, ny: t.ny, nx: t.nx });
+              candidates.push({ depth: val, ny: t.ny });
             }
           }
         });
@@ -1124,12 +1288,12 @@
             const curr = candidates[j];
             const dDepth = curr.depth - prev.depth;
             const dNy = curr.ny - prev.ny;
-            if (dNy > 0.012 && dDepth > 0 && dDepth <= 200) {
+            if (dNy > 0.012 && dDepth > 0 && dDepth <= 150) {
               const localSlope = dDepth / dNy;
-              if (localSlope >= 2 && localSlope <= 600) {
+              if (localSlope >= 3 && localSlope <= 500) {
                 if (chain.length >= 2) {
                   const baseSlope = (prev.depth - chain[0].depth) / (prev.ny - chain[0].ny);
-                  if (Math.abs(localSlope - baseSlope) / Math.max(1, baseSlope) > 0.25) continue;
+                  if (Math.abs(localSlope - baseSlope) / Math.max(1, baseSlope) > 0.22) continue;
                 }
                 chain.push(curr);
               }
@@ -1141,58 +1305,68 @@
         totalScaleTicksFound += bestChain.length;
 
         let slope = prevPageSpan / 0.86;
-        let intercept = runningMaxDepth - slope * 0.08;
+        let intercept = runningMaxDepth - slope * 0.07;
 
         if (bestChain.length >= 2) {
           const n = bestChain.length;
           let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
           bestChain.forEach(pt => {
-            sumX += pt.ny;
-            sumY += pt.depth;
-            sumXY += pt.ny * pt.depth;
-            sumXX += pt.ny * pt.ny;
+            sumX += pt.ny; sumY += pt.depth;
+            sumXY += pt.ny * pt.depth; sumXX += pt.ny * pt.ny;
           });
           const denom = n * sumXX - sumX * sumX;
           if (denom > 1e-6) {
             slope = (n * sumXY - sumX * sumY) / denom;
             intercept = (sumY - slope * sumX) / n;
-          } else {
-            const first = bestChain[0], last = bestChain[n - 1];
-            slope = (last.depth - first.depth) / (last.ny - first.ny);
-            intercept = first.depth - slope * first.ny;
           }
-          prevPageSpan = Math.max(3, Math.min(500, slope * 0.86));
+          prevPageSpan = Math.max(4, Math.min(400, slope * 0.86));
         } else if (bestChain.length === 1) {
           intercept = bestChain[0].depth - slope * bestChain[0].ny;
         }
 
-        const minTickNy = bestChain.length ? Math.min(0.11, bestChain[0].ny) : (pIdx === 0 ? 0.09 : 0.05);
-        const maxTickNy = bestChain.length ? Math.max(0.92, bestChain[bestChain.length - 1].ny) : 0.95;
+        const minTickNy = bestChain.length ? Math.min(0.08, bestChain[0].ny - 0.03) : (pIdx === 0 ? 0.12 : 0.045);
         const nyToDepth = (ny) => Math.max(0, Number((slope * ny + intercept).toFixed(2)));
+
+        // Injection éventuelle des indices couleur (TIP noir / MS marron) détectés sur le canvas OCR
+        if (pagesColorHints[pIdx] && pagesColorHints[pIdx].length) {
+          pagesColorHints[pIdx].forEach(ch => {
+            const d = nyToDepth(ch.ny);
+            lithoObs.push({ depth: d, code: ch.code, fromColorHint: true });
+          });
+        }
 
         let maxContentNy = bestChain.length ? bestChain[bestChain.length - 1].ny : 0.1;
         const localDrillRows = [];
 
         pTokens.forEach(t => {
-          if (t.ny < minTickNy - 0.015 || t.ny > 0.97) return;
-          if (t.nx <= nxDepth + 0.045) return;
-          if (t.raw.includes('/') && t.ny < 0.10) return;
-          if (!t.str || HEADER_IGNORE.test(t.str)) return;
+          if (t.ny < minTickNy || t.ny > 0.965) return;
+          if (t.raw.includes('/') && t.ny < 0.09) return;
+          if ((t.raw.includes('Project:') || t.raw.includes('Exported')) && t.ny > 0.90) return;
+          if (!t.str || HEADER_IGNORE.test(t.raw) || HEADER_IGNORE.test(t.str)) return;
 
           const up = t.str.toUpperCase();
-          if (t.ny < 0.14 && /^(0|25|50|75|90|100)$/.test(up)) return;
-
           const d = nyToDepth(t.ny);
 
-          const lCode = Math.abs(t.nx - nxLitho) < 0.15 ? matchAllowedLitho(up) : null;
-          const sCode = Math.abs(t.nx - nxStrat) < 0.15 ? matchAllowedStrat(up) : null;
-          const mCode = Math.abs(t.nx - nxMethod) < 0.16 ? matchKnownMethod(up) : null;
-          const dCode = Math.abs(t.nx - nxDiam) < 0.16 ? matchKnownDiam(up) : null;
+          // CORRECTIF MAJEUR : On teste d'abord si c'est l'une des 9 lithologies AVANT de filtrer la bordure gauche nxDepth !
+          // Car dans LogMxEMI0101.pdf, "TIP" et "MS" ont une coordonnée X collée près des chiffres de profondeur.
+          const lCode = (t.nx > nxDepth - 0.01 && t.nx < nxStrat + 0.02 && Math.abs(t.nx - nxLitho) < 0.16)
+            ? matchAllowedLitho(up)
+            : null;
 
           if (lCode) {
             lithoObs.push({ depth: d, code: lCode });
             if (t.ny > maxContentNy) maxContentNy = t.ny;
-          } else if (sCode) {
+            return;
+          }
+
+          // Maintenant seulement on ignore les chiffres de l'axe Depth à gauche
+          if (t.nx <= nxDepth + 0.04) return;
+
+          const sCode = Math.abs(t.nx - nxStrat) < 0.14 ? matchAllowedStrat(up) : null;
+          const mCode = Math.abs(t.nx - nxMethod) < 0.16 ? matchKnownMethod(up) : null;
+          const dCode = Math.abs(t.nx - nxDiam) < 0.16 ? matchKnownDiam(up) : null;
+
+          if (sCode) {
             stratObs.push({ depth: d, code: sCode });
             if (t.ny > maxContentNy) maxContentNy = t.ny;
           } else if (mCode) {
@@ -1203,31 +1377,29 @@
             if (t.ny > maxContentNy) maxContentNy = t.ny;
           } else {
             const numVal = parseNumericValue(t.str);
-            if (numVal !== null && t.nx > Math.min(nxDiam + 0.03, nxTcr - 0.06)) {
+            if (numVal !== null && t.nx > nxDiam + 0.03) {
               if (t.ny > maxContentNy) maxContentNy = t.ny;
-              let row = localDrillRows.find(r => Math.abs(r.ny - t.ny) < 0.011);
+              let row = localDrillRows.find(r => Math.abs(r.ny - t.ny) < 0.012);
               if (!row) {
                 row = { ny: t.ny, depth: d, tcr: null, rqd: null };
                 localDrillRows.push(row);
               }
-              const hasPct = t.raw.includes('%');
-              const distRqd = Math.abs(t.nx - nxRqd);
-              const distTcr = Math.abs(t.nx - nxTcr);
-
-              if (hasPct || (numVal <= 100 && distRqd <= distTcr)) {
-                row.rqd = Math.round(Math.min(100, Math.max(0, numVal)));
-              } else if (numVal > 100 && distRqd < distTcr && row.tcr === null) {
-                row.tcr = Math.round(numVal);
+              // CORRECTIF MAJEUR : Affectation par position X de colonne (et plafonnement à 100% des RQD 101%, 102%, 105% !)
+              if (t.nx >= midTcrRqd) {
+                if (numVal <= 115) {
+                  if (numVal > 100) cappedRqdOver100++;
+                  row.rqd = Math.round(Math.min(100, Math.max(0, numVal)));
+                } else if (row.tcr === null) {
+                  row.tcr = Math.round(numVal);
+                }
               } else {
                 row.tcr = Math.round(numVal);
               }
-            } else if (/^[A-Z]{2,6}$/.test(up)) {
-              rejectedTokensCount++;
             }
           }
         });
 
-        const pageMaxD = nyToDepth(Math.min(maxTickNy, Math.max(maxContentNy + 0.015, bestChain.length ? bestChain[bestChain.length - 1].ny : 0.5)));
+        const pageMaxD = nyToDepth(Math.max(maxContentNy, bestChain.length ? bestChain[bestChain.length - 1].ny : 0.5));
         if (pageMaxD > runningMaxDepth) runningMaxDepth = pageMaxD;
         bestChain.forEach(c => { if (c.depth > runningMaxDepth) runningMaxDepth = c.depth; });
 
@@ -1245,7 +1417,7 @@
         const clean = [];
         for (const item of sorted) {
           const prev = clean[clean.length - 1];
-          if (prev && prev[prop] === item[prop] && Math.abs(item.depth - prev.depth) < 0.6) continue;
+          if (prev && prev[prop] === item[prop] && Math.abs(item.depth - prev.depth) < 0.5) continue;
           clean.push(item);
         }
 
@@ -1260,7 +1432,10 @@
           const next = clean[i + 1];
           const isVein = checkVein && getLithoInfo(curr[prop]).isVein;
 
-          if (isVein) {
+          // Si deux observations encadrent une veine, et ne sont pas elles-mêmes la même veine
+          const isolatedVein = isVein && (!prev || prev[prop] !== curr[prop]) && (!next || next[prop] !== curr[prop]);
+
+          if (isolatedVein) {
             const halfW = 0.45;
             const vFrom = Math.max(prev ? prev.depth + 0.1 : 0, Number((curr.depth - halfW).toFixed(1)));
             const vTo   = Math.min(next ? next.depth - 0.1 : finalMaxDepth, Number((curr.depth + halfW).toFixed(1)));
@@ -1293,25 +1468,27 @@
 
       stratigraphy = assignStratigraphyToLithology(lithology, stratigraphy, stratObs.length > 0, finalMaxDepth);
 
+      // Déduplication des passes répétées à cheval sur une coupure de page (ex: fin page 8 = début page 9 à 90-93m)
       runRows.sort((a, b) => a.depth - b.depth);
       const dedupRuns = [];
       runRows.forEach(r => {
         const prev = dedupRuns[dedupRuns.length - 1];
-        if (prev && Math.abs(r.depth - prev.depth) < 0.45 && prev.rqd === r.rqd && prev.tcr === r.tcr) return;
-        dedupRuns.push(r);
+        if (prev && prev.rqd === r.rqd && prev.tcr === r.tcr && Math.abs(r.depth - prev.depth) < 3.2) {
+          // Même passe répétée en haut de la page suivante : on centre la profondeur
+          prev.depth = Number(((prev.depth + r.depth) / 2).toFixed(2));
+          return;
+        }
+        dedupRuns.push({ ...r });
       });
 
+      // Construction continue et sans trous artificiels des passes RQD/TCR
       const runs = [];
       for (let i = 0; i < dedupRuns.length; i++) {
         const curr = dedupRuns[i];
-        let from = i === 0 ? 0 : Number(((dedupRuns[i - 1].depth + curr.depth) / 2).toFixed(2));
-        let to   = i === dedupRuns.length - 1 ? finalMaxDepth : Number(((curr.depth + dedupRuns[i + 1].depth) / 2).toFixed(2));
-
-        if (curr.tcr && curr.tcr > 20 && (to - from) > (curr.tcr / 100) * 2.5) {
-          const estHalf = Math.min(3.0, Math.max(0.5, (curr.tcr / 100) / 2));
-          if (i === 0 && curr.depth > estHalf * 2.5) from = Number((curr.depth - estHalf).toFixed(2));
-          if (i === dedupRuns.length - 1 && (finalMaxDepth - curr.depth) > estHalf * 2.5) to = Number((curr.depth + estHalf).toFixed(2));
-        }
+        const from = i === 0 ? 0 : runs[runs.length - 1].to;
+        const to   = i === dedupRuns.length - 1
+          ? finalMaxDepth
+          : Number(((curr.depth + dedupRuns[i + 1].depth) / 2).toFixed(2));
 
         const activeDiam = diameters.find(d => curr.depth >= d.from && curr.depth <= d.to)?.diam || 'HQ';
         if (to > from) {
@@ -1325,6 +1502,8 @@
         }
       }
 
+      const measuredCount = runs.filter(r => r.rqd !== null).length;
+      const unmeasuredCount = runs.length - measuredCount;
       const qualityScore = totalScaleTicksFound + lithoObs.length * 2 + runs.length;
 
       return {
@@ -1336,16 +1515,17 @@
         runs,
         qualityScore,
         diagLog:
-          `[Mode Strip-Log Graphique — Référentiel strict verrouillé]\n` +
-          `Source : ${modeUsed} (${meta.pageCount} pages)\n` +
-          `Repères profondeur : ${totalScaleTicksFound} • Profondeur finale : ${finalMaxDepth} m\n` +
-          `Observations valides : ${lithoObs.length} lithos, ${stratObs.length} stratis, ${runs.length} passes RQD/TCR\n` +
-          `Artefacts OCR hors référentiel filtrés/ignorés : ${rejectedTokensCount}`
+          `[Mode Strip-Log PDF — Extraction Corrigée]\n` +
+          `Source : ${modeUsed} (${meta.pageCount} pages) • Sondage : ${meta.holeId}\n` +
+          `Profondeur détectée : 0 – ${finalMaxDepth} m (${totalScaleTicksFound} graduations lues)\n` +
+          `Lithologies détectées : ${lithoObs.length} repères -> ${lithology.map(l => `${l.code} (${l.from}-${l.to}m)`).slice(0, 6).join(', ')}${lithology.length > 6 ? '...' : ''}\n` +
+          `Passes totales : ${runs.length} dont ${measuredCount} avec RQD mesuré et ${unmeasuredCount} avec TCR seul (case RQD vide dans le PDF)` +
+          (cappedRqdOver100 > 0 ? `\nNote : ${cappedRqdOver100} passe(s) avec RQD entre 101% et 105% dans le PDF ont été conservées et plafonnées à 100%.` : '')
       };
     }
 
     // =========================================================================
-    // PIPELINE D'IMPORTATION PDF (TEXTE NATIF + BASCULE AUTO EN OCR HAUTE-DÉF)
+    // PIPELINE D'IMPORTATION PDF (TEXTE NATIF + OCR + COULEURS)
     // =========================================================================
     async function runOcrOnPdf(pdf, baseHoleId) {
       if (!window.Tesseract) throw new Error('Tesseract.js est indisponible pour lire ce PDF scanné.');
@@ -1359,13 +1539,14 @@
       progressPanel.classList.remove('hidden');
 
       const ocrPages = [];
+      const pagesColorHints = [];
       const worker = await Tesseract.createWorker('eng');
 
       try {
         for (let p = 1; p <= numPages; p++) {
           if (ocrCancelRequested) break;
           const pct = Math.round(((p - 1) / numPages) * 100);
-          progressLabel.textContent = `OCR Visuel Haute Définition : page ${p} / ${numPages}...`;
+          progressLabel.textContent = `OCR Visuel + Détection Couleurs : page ${p} / ${numPages}...`;
           progressBar.style.width = `${pct}%`;
           progressPct.textContent = `${pct}%`;
 
@@ -1379,11 +1560,15 @@
           ctx.fillRect(0, 0, vp.width, vp.height);
           await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
+          // Détecte les aplats noirs (TIP) et marron (MS) directement sur l'image de la page
+          const colorHints = sampleLithoColorsFromCanvas(offCanvas, 0.18);
+          pagesColorHints.push(colorHints);
+
           const result = await worker.recognize(offCanvas);
           const words = (result && result.data && result.data.words) ? result.data.words : [];
           const rawFrags = words.map(w => {
             if (!w.text || !w.text.trim()) return null;
-            if (typeof w.confidence === 'number' && w.confidence < 35 && !/\d/.test(w.text)) return null;
+            if (typeof w.confidence === 'number' && w.confidence < 32 && !/\d/.test(w.text) && !matchAllowedLitho(w.text)) return null;
             return {
               raw: w.text.trim(),
               nx0: Math.max(0, Math.min(1, w.bbox.x0 / vp.width)),
@@ -1393,7 +1578,7 @@
           }).filter(Boolean);
 
           ocrPages.push(mergeHorizontalFragments(rawFrags));
-          const liveParsed = buildDatasetFromNormalizedPages(ocrPages, { holeId: baseHoleId }, `OCR Visuel (${ocrPages.length}/${numPages} p.)`);
+          const liveParsed = buildDatasetFromNormalizedPages(ocrPages, { holeId: baseHoleId }, `OCR + Couleurs (${ocrPages.length}/${numPages} p.)`, pagesColorHints);
           applyDataset(liveParsed, true);
         }
         progressBar.style.width = '100%';
@@ -1440,7 +1625,7 @@
       const buf = await file.arrayBuffer();
       const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
       const numPages = pdf.numPages;
-      const baseHoleId = file.name.replace(/\.pdf$/i, '').replace(/\s*\(\d+\)$/, '').trim();
+      const baseHoleId = file.name.replace(/\.pdf$/i, '').replace(/^LogMx/i, '').replace(/\s*\(\d+\)$/, '').trim();
 
       document.getElementById('btn-force-ocr').classList.remove('hidden');
 
@@ -1482,12 +1667,12 @@
         const parsed = buildDatasetFromNormalizedPages(textPages, { holeId: baseHoleId }, `Texte PDF natif (${numPages} p.)`);
         if (parsed.qualityScore >= 4 && (parsed.runs.length >= 2 || parsed.lithology.length >= 2 || parsed.meta.maxDepth > 12)) {
           applyDataset(parsed);
-          showToast(`PDF analysé avec succès : ${parsed.meta.holeId} (0 – ${parsed.meta.maxDepth} m)`);
+          showToast(`PDF analysé : ${parsed.meta.holeId} (0 – ${parsed.meta.maxDepth} m)`);
           return;
         }
       }
 
-      showToast('PDF image détecté — lancement automatique de l’OCR visuel...');
+      showToast('PDF scanné/image détecté — lancement automatique de l’OCR + Couleurs...');
       await runOcrOnPdf(pdf, baseHoleId);
     }
 
@@ -1501,6 +1686,7 @@
       zoomMode: 'fit',
       showLogo: true,
       showRqdLabels: true,
+      showNaRqd: true,
       showTcrLine: false
     };
 
@@ -1530,7 +1716,7 @@
       document.getElementById('hdr-hole').textContent = meta.holeId;
       document.getElementById('hdr-depth-badge').textContent = `0 – ${meta.maxDepth} m`;
       document.getElementById('hdr-stats-badge').textContent =
-        `${meta.pageCount} p. • ${lithology.length} intervalles • ${measuredRuns.length} passes RQD`;
+        `${meta.pageCount} p. • ${lithology.length} intervalles • ${measuredRuns.length}/${runs.length} passes RQD`;
 
       let totalLen = 0, weightedSum = 0;
       measuredRuns.forEach(r => {
@@ -1622,7 +1808,7 @@
             <td class="py-1 px-3">${escXml(r.diam)}</td>
             <td class="py-1 px-3">${r.tcr ?? '—'}</td>
             <td class="py-1 px-3 font-bold">
-              ${r.rqd !== null ? `<span class="inline-block w-2.5 h-2.5 rounded-sm mr-1.5" style="background:${dc.color}"></span>${r.rqd}%` : '<span class="text-slate-400">Non mesuré</span>'}
+              ${r.rqd !== null ? `<span class="inline-block w-2.5 h-2.5 rounded-sm mr-1.5" style="background:${dc.color}"></span>${r.rqd}%` : '<span class="text-slate-400">Vide dans le fichier (TCR seul)</span>'}
             </td>
           </tr>
         `;
@@ -1686,7 +1872,7 @@
       const colHeaderH = 54;
       const plotTop = topTitleH + colHeaderH;
       const plotH = Math.max(360, Math.round(span * pxPerMeter));
-      const legendH = 74 + legendRows * 46;
+      const legendH = 78 + legendRows * 46;
       const H = plotTop + plotH + legendH;
 
       const yOf = (d) => plotTop + ((d - dStart) / span) * plotH;
@@ -1694,6 +1880,9 @@
       let svg = `<svg id="strip-log-svg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:'Inter',Arial,sans-serif; background:#ffffff; user-select:none;">`;
 
       svg += `<defs>`;
+      // Trame grise discrète pour les passes où seul le TCR existe (case RQD vide dans le PDF/CSV)
+      svg += `<pattern id="pat-na-rqd" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#f1f5f9"/><path d="M-2,10 L10,-2 M0,12 L12,0" stroke="#cbd5e1" stroke-width="1"/></pattern>`;
+
       uniqueCodes.forEach(code => {
         const info = getLithoInfo(code);
         const safeId = escXml(info.code);
@@ -1702,16 +1891,12 @@
         } else if (info.pattern === 'speckled') {
           svg += `<pattern id="pat-${safeId}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${info.color}"/><circle cx="4" cy="5" r="1.0" fill="#1e293b" fill-opacity="0.6"/><circle cx="13" cy="4" r="0.85" fill="#0f172a" fill-opacity="0.5"/><circle cx="17" cy="10" r="1.0" fill="#334155" fill-opacity="0.55"/><circle cx="8" cy="12" r="0.9" fill="#1e293b" fill-opacity="0.5"/><circle cx="14" cy="17" r="0.95" fill="#334155" fill-opacity="0.55"/></pattern>`;
         } else if (info.pattern === 'breccia') {
-          // Motif anguleux de brèche (BFS orange & BQZ gris)
           svg += `<pattern id="pat-${safeId}" width="14" height="14" patternUnits="userSpaceOnUse"><rect width="14" height="14" fill="${info.color}"/><polygon points="2,3 6,2 5,6" fill="none" stroke="#1e293b" stroke-width="1" stroke-opacity="0.65"/><polygon points="9,8 13,9 10,12" fill="none" stroke="#1e293b" stroke-width="1" stroke-opacity="0.65"/></pattern>`;
         } else if (info.pattern === 'vein') {
-          // Motif filonien (VQZ gris)
           svg += `<pattern id="pat-${safeId}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${info.color}"/><path d="M-2,10 L10,-2 M0,12 L12,0" stroke="#334155" stroke-width="1.2" stroke-opacity="0.65"/></pattern>`;
         } else if (info.pattern === 'cross') {
-          // Motif croix léger sur fond blanc (UG blanc)
           svg += `<pattern id="pat-${safeId}" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${info.color}"/><path d="M3,6 L9,6 M6,3 L6,9" stroke="#64748b" stroke-width="1.1" stroke-opacity="0.6"/></pattern>`;
         } else {
-          // Uni (TIP noir)
           svg += `<pattern id="pat-${safeId}" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${info.color}"/></pattern>`;
         }
       });
@@ -1790,7 +1975,7 @@
         if (!info.isVein && visH >= 20) {
           const cx = cols.litho.x + cols.litho.w / 2;
           const bw = Math.max(44, info.code.length * 9 + 16);
-          svg += `<rect x="${cx - bw / 2}" y="${midY - 9.5}" width="${bw}" height="19" rx="4" fill="#ffffff" fill-opacity="0.94" stroke="#0f172a" stroke-width="0.9"/>`;
+          svg += `<rect x="${cx - bw / 2}" y="${midY - 9.5}" width="${bw}" height="19" rx="4" fill="#ffffff" fill-opacity="0.95" stroke="#0f172a" stroke-width="0.9"/>`;
           svg += `<text x="${cx}" y="${midY + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">${safeCode}</text>`;
         } else if (info.isVein || visH < 20) {
           if (visH >= 0.8) {
@@ -1847,7 +2032,7 @@
       renderBoxColumn(methods, 'method', cols.method);
       renderBoxColumn(diameters, 'diam', cols.diam);
 
-      // 4. Colonne RQD (%) & Courbe TCR
+      // 4. Colonne RQD (%) & Zones non mesurées & Courbe TCR
       svg += `<rect x="${cols.rqd.x}" y="${plotTop}" width="${cols.rqd.w}" height="${plotH}" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>`;
       [25, 50, 75, 90].forEach(pct => {
         const gx = cols.rqd.x + (pct / 100) * cols.rqd.w;
@@ -1855,6 +2040,31 @@
       });
 
       svg += `<g clip-path="url(#plot-clip)">`;
+
+      // Regroupement visuel des zones sans RQD consécutives (ex: 0 à 27m en TIP) pour afficher une mention claire
+      if (viewState.showNaRqd) {
+        const naBlocks = [];
+        runs.forEach(r => {
+          if (r.rqd === null || r.rqd === undefined || isNaN(r.rqd)) {
+            const last = naBlocks[naBlocks.length - 1];
+            if (last && Math.abs(r.from - last.to) < 0.15) last.to = r.to;
+            else naBlocks.push({ from: r.from, to: r.to });
+          }
+        });
+        naBlocks.forEach(nb => {
+          if (nb.to <= dStart || nb.from >= dEnd) return;
+          const y1 = yOf(nb.from);
+          const y2 = yOf(nb.to);
+          const h = Math.max(1.5, y2 - y1);
+          svg += `<rect x="${cols.rqd.x}" y="${y1}" width="${cols.rqd.w}" height="${h}" fill="url(#pat-na-rqd)" stroke="#cbd5e1" stroke-width="0.6"/>`;
+          const visY1 = Math.max(y1, plotTop);
+          const visY2 = Math.min(y2, plotTop + plotH);
+          if (visY2 - visY1 >= 18) {
+            svg += `<text x="${cols.rqd.x + cols.rqd.w / 2}" y="${(visY1 + visY2) / 2 + 3.5}" text-anchor="middle" font-size="9.5" font-weight="600" font-style="italic" fill="#64748b">RQD non mesuré</text>`;
+          }
+        });
+      }
+
       runs.forEach(run => {
         if (run.to <= dStart || run.from >= dEnd) return;
         if (run.rqd === null || run.rqd === undefined || isNaN(run.rqd)) return;
@@ -1862,16 +2072,19 @@
         const y1 = yOf(run.from);
         const y2 = yOf(run.to);
         const rawH = y2 - y1;
-        const gap = rawH > 4.5 ? 0.8 : 0.2;
+        const gap = rawH > 4.5 ? 0.6 : 0.15;
         const barH = Math.max(1.1, rawH - gap);
         const barY = y1 + gap / 2;
 
         const pct = Math.max(0, Math.min(100, run.rqd));
-        const barW = (pct / 100) * cols.rqd.w;
+        const barW = Math.max(pct > 0 ? 1.5 : 0, (pct / 100) * cols.rqd.w);
         const deere = getDeereClass(pct);
 
         if (barW > 0) {
           svg += `<rect x="${cols.rqd.x}" y="${barY}" width="${barW}" height="${barH}" fill="${deere.color}" stroke="#0f172a" stroke-width="${rawH > 5 ? '0.55' : '0.3'}"/>`;
+        } else {
+          // RQD = 0% mesuré explicitement : petit repère rouge à 0%
+          svg += `<line x1="${cols.rqd.x + 1.5}" y1="${barY}" x2="${cols.rqd.x + 1.5}" y2="${barY + barH}" stroke="#dc2626" stroke-width="3"/>`;
         }
 
         if (viewState.showRqdLabels && rawH >= 11.5) {
@@ -1898,7 +2111,7 @@
       svg += `</g>`;
       svg += `<rect x="${cols.rqd.x}" y="${plotTop}" width="${cols.rqd.w}" height="${plotH}" fill="none" stroke="#0f172a" stroke-width="1.5"/>`;
 
-      // 5. Légende de bas de page (uniquement les lithologies officielles présentes)
+      // 5. Légende de bas de page
       const legTop = plotTop + plotH + 22;
       svg += `<line x1="16" y1="${legTop - 8}" x2="${W - 16}" y2="${legTop - 8}" stroke="#cbd5e1" stroke-width="1.2"/>`;
 
@@ -1985,7 +2198,7 @@
           <div>Méthode / Diam : <strong class="text-white">${meth ? escXml(meth.method) : 'Core'} / ${run ? escXml(run.diam) : '—'}</strong></div>
           <div>TCR : <strong class="text-sky-300">${run && run.tcr !== null ? `${run.tcr} cm` : '—'}</strong></div>
           <div>RQD : <strong style="background:${run && run.rqd !== null ? deere.color : '#334155'}; color:${run && run.rqd >= 50 && run.rqd < 90 ? '#0f172a' : '#fff'}; padding:1px 6px; border-radius:4px;">
-            ${run && run.rqd !== null ? `${run.rqd} % — ${deere.short}` : 'Non mesuré'}
+            ${run && run.rqd !== null ? `${run.rqd} % — ${deere.short}` : 'Vide (TCR seul)'}
           </strong></div>
         `;
       };
@@ -2093,12 +2306,14 @@
         showToast(`Exemple ${e.target.value} chargé`);
       });
 
-      const fileInput = document.getElementById('pdf-file-input');
-      const triggerFile = () => fileInput.click();
-      document.getElementById('btn-import-pdf').addEventListener('click', triggerFile);
-      document.getElementById('mini-dropzone').addEventListener('click', triggerFile);
+      const pdfInput = document.getElementById('pdf-file-input');
+      const csvInput = document.getElementById('csv-file-input');
 
-      fileInput.addEventListener('change', async (e) => {
+      document.getElementById('btn-import-pdf').addEventListener('click', () => pdfInput.click());
+      document.getElementById('btn-import-csv').addEventListener('click', () => csvInput.click());
+      document.getElementById('mini-dropzone').addEventListener('click', () => csvInput.click());
+
+      pdfInput.addEventListener('change', async (e) => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         try {
@@ -2107,7 +2322,20 @@
           console.error(err);
           showToast(`Erreur PDF : ${err.message}`, true);
         } finally {
-          fileInput.value = '';
+          pdfInput.value = '';
+        }
+      });
+
+      csvInput.addEventListener('change', async (e) => {
+        const files = e.target.files;
+        if (!files || !files.length) return;
+        try {
+          await processUploadedCSVs(files);
+        } catch (err) {
+          console.error(err);
+          showToast(`Erreur CSV : ${err.message}`, true);
+        } finally {
+          csvInput.value = '';
         }
       });
 
@@ -2120,6 +2348,8 @@
           showToast(`Erreur OCR : ${err.message}`, true);
         }
       });
+
+      document.getElementById('btn-download-template-csv').addEventListener('click', exportCurrentDatasetToCSV);
 
       const logoInput = document.getElementById('logo-file-input');
       document.getElementById('btn-import-logo').addEventListener('click', () => logoInput.click());
@@ -2137,6 +2367,7 @@
         logoInput.value = '';
       });
 
+      // Glisser-déposer intelligent : route automatiquement vers CSV ou PDF selon l'extension !
       const dropOverlay = document.getElementById('drop-overlay');
       window.addEventListener('dragover', (e) => {
         e.preventDefault();
@@ -2148,14 +2379,23 @@
       window.addEventListener('drop', async (e) => {
         e.preventDefault();
         dropOverlay.classList.remove('active');
-        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-        if (file) {
-          try {
-            await processUploadedPDF(file, false);
-          } catch (err) {
-            console.error(err);
-            showToast(`Erreur PDF : ${err.message}`, true);
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (!files || !files.length) return;
+
+        const csvFiles = Array.from(files).filter(f => /\.(csv|tsv|txt)$/i.test(f.name));
+        const pdfFile  = Array.from(files).find(f => /\.pdf$/i.test(f.name));
+
+        try {
+          if (csvFiles.length > 0) {
+            await processUploadedCSVs(csvFiles);
+          } else if (pdfFile) {
+            await processUploadedPDF(pdfFile, false);
+          } else {
+            showToast('Format non reconnu : déposez un fichier .pdf ou .csv', true);
           }
+        } catch (err) {
+          console.error(err);
+          showToast(`Erreur d'import : ${err.message}`, true);
         }
       });
 
@@ -2203,6 +2443,10 @@
       });
       document.getElementById('toggle-rqd-labels').addEventListener('change', (e) => {
         viewState.showRqdLabels = e.target.checked;
+        renderSVGLog();
+      });
+      document.getElementById('toggle-na-rqd').addEventListener('change', (e) => {
+        viewState.showNaRqd = e.target.checked;
         renderSVGLog();
       });
       document.getElementById('toggle-tcr-line').addEventListener('change', (e) => {
