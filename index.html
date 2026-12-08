@@ -64,7 +64,7 @@
     <div class="bg-slate-900 text-white px-8 py-6 rounded-2xl shadow-2xl border border-amber-400/50 text-center max-w-md">
       <div class="text-3xl mb-2">📂</div>
       <div class="text-lg font-extrabold text-amber-400">Déposez n'importe quel PDF de sondage</div>
-      <div class="text-xs text-slate-300 mt-1">Détection auto : Strip-Log graphique, Tableau From/To ou PDF Scanné (OCR)</div>
+      <div class="text-xs text-slate-300 mt-1">Référentiel strict verrouillé (9 Lithologies &amp; 4 Stratigraphies officielles)</div>
     </div>
   </div>
 
@@ -273,7 +273,7 @@
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div>
           <h3 class="text-base font-extrabold text-slate-900">Diagnostic &amp; Données — <span id="diag-hole" class="text-amber-600 font-mono-num">EMI0113</span></h3>
-          <p class="text-xs text-slate-500">Vérifiez les passes extraites et les colonnes détectées sur le PDF.</p>
+          <p class="text-xs text-slate-500">Référentiel strict : 4 Stratigraphies (ND, SIO, COL, BVR) &amp; 9 Lithologies (TIP, MS, WMG, TMG, BMFG, UG, BFS, BQZ, VQZ).</p>
         </div>
         <button id="btn-close-diag" type="button" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 font-bold cursor-pointer">✕</button>
       </div>
@@ -324,27 +324,32 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // Référentiels Géologiques & Géotechniques
-    const ALLOWED_STRATS = new Set(['ND', 'SIO', 'COL', 'BVR']);
-    const KNOWN_DIAMS    = new Set(['PQ', 'HQ', 'NQ', 'BQ', 'PQ3', 'HQ3', 'NQ3', 'BQ3']);
-    const KNOWN_METHODS  = new Set(['CORE', 'RC', 'DESTRUCTIVE', 'DIAMOND', 'DD']);
+    // =========================================================================
+    // RÉFÉRENTIEL STRICTEMENT VERROUILLÉ (AUCUNE LITHOLOGIE/STRATI INVENTÉE)
+    // =========================================================================
+    const STRAT_INFO = {
+      ND:  'Not defined (veins, breccia & unknown)',
+      SIO: 'Sioule',
+      COL: 'Colettes',
+      BVR: 'Beauvoir'
+    };
+    const ALLOWED_STRATS = new Set(Object.keys(STRAT_INFO));
 
     const LITHO_STYLES = {
-      TIP:  { name: 'Tipped material',                color: '#475569', pattern: 'solid',    isVein: false },
-      MS:   { name: 'Micaschist',                     color: '#7c5332', pattern: 'foliated', isVein: false },
-      WMG:  { name: 'White mica granite',             color: '#f5e678', pattern: 'speckled', isVein: false },
-      TMG:  { name: 'Two micas granite',              color: '#eab308', pattern: 'speckled', isVein: false },
-      BMFG: { name: 'Black mica feldspathic granite', color: '#a16207', pattern: 'speckled', isVein: false },
-      UG:   { name: 'Undifferentiated granite',       color: '#fb923c', pattern: 'cross',    isVein: true  },
-      BFS:  { name: 'Breccia iron silica',            color: '#cbd5e1', pattern: 'vein',     isVein: true  },
-      BQZ:  { name: 'Breccia quartz',                 color: '#e2e8f0', pattern: 'vein',     isVein: true  },
-      VQZ:  { name: 'Vein quartz',                    color: '#ffffff', pattern: 'vein',     isVein: true  }
+      TIP:  { name: 'Tipped material',                color: '#475569', pattern: 'solid',    isVein: false, defaultStrat: 'ND' },
+      MS:   { name: 'Micaschist',                     color: '#7c5332', pattern: 'foliated', isVein: false, defaultStrat: 'SIO' },
+      WMG:  { name: 'White mica granite',             color: '#f5e678', pattern: 'speckled', isVein: false, defaultStrat: 'BVR' },
+      TMG:  { name: 'Two micas granite',              color: '#eab308', pattern: 'speckled', isVein: false, defaultStrat: 'COL' },
+      BMFG: { name: 'Black mica feldspathic granite', color: '#a16207', pattern: 'speckled', isVein: false, defaultStrat: 'BVR' },
+      UG:   { name: 'Undifferentiated granite',       color: '#fb923c', pattern: 'cross',    isVein: true,  defaultStrat: 'ND' },
+      BFS:  { name: 'Breccia iron silica',            color: '#cbd5e1', pattern: 'vein',     isVein: true,  defaultStrat: 'ND' },
+      BQZ:  { name: 'Breccia quartz',                 color: '#e2e8f0', pattern: 'vein',     isVein: true,  defaultStrat: 'ND' },
+      VQZ:  { name: 'Vein quartz',                    color: '#ffffff', pattern: 'vein',     isVein: true,  defaultStrat: 'ND' }
     };
     const ALLOWED_LITHOS = new Set(Object.keys(LITHO_STYLES));
 
-    // Palette auto pour d'éventuels nouveaux codes lithologiques hors liste initiale
-    const EXTRA_PALETTE = ['#93c5fd', '#fda4af', '#c4b5fd', '#6ee7b7', '#fdba74', '#d8b4fe'];
-    let extraColorIdx = 0;
+    const KNOWN_DIAMS   = new Set(['PQ', 'HQ', 'NQ', 'BQ', 'PQ3', 'HQ3', 'NQ3', 'BQ3']);
+    const KNOWN_METHODS = new Set(['CORE', 'RC', 'DESTRUCTIVE', 'DIAMOND', 'DD']);
 
     let customLogoDataUrl = '';
     try {
@@ -354,7 +359,6 @@
     let lastUploadedFile = null;
     let ocrCancelRequested = false;
 
-    // Échappement XML strict pour éviter tout crash lors de la conversion SVG -> PNG
     function escXml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -364,26 +368,18 @@
         .replace(/'/g, '&apos;');
     }
 
-    function registerDynamicLitho(code) {
-      const c = (code || '').trim().toUpperCase();
-      if (!c) return 'WMG';
-      if (!LITHO_STYLES[c]) {
-        LITHO_STYLES[c] = {
-          name: `Lithologie ${c}`,
-          color: EXTRA_PALETTE[extraColorIdx++ % EXTRA_PALETTE.length],
-          pattern: 'speckled',
-          isVein: false
-        };
-      }
-      return c;
-    }
-
+    // Ne crée JAMAIS de lithologie inconnue : retourne uniquement l'un des 9 codes officiels
     function getLithoInfo(code) {
       const c = (code || 'WMG').trim().toUpperCase();
       if (!LITHO_STYLES[c]) {
-        registerDynamicLitho(c);
+        return { code: 'WMG', ...LITHO_STYLES.WMG };
       }
       return { code: c, ...LITHO_STYLES[c] };
+    }
+
+    function getStratLabel(code) {
+      const c = (code || 'ND').trim().toUpperCase();
+      return ALLOWED_STRATS.has(c) ? `${c} (${STRAT_INFO[c]})` : `ND (${STRAT_INFO.ND})`;
     }
 
     function getDeereClass(rqd) {
@@ -395,6 +391,83 @@
       if (rqd < 75) return { color: '#eab308', label: '50–75% (Moyen)',       short: '50-75%' };
       if (rqd < 90) return { color: '#84cc16', label: '75–90% (Bon)',         short: '75-90%' };
       return               { color: '#15803d', label: '90–100% (Excellent)',  short: '90-100%' };
+    }
+
+    // =========================================================================
+    // CORRECTEUR OCR STRICT VERS LES 9 LITHOLOGIES & 4 STRATIGRAPHIES AUTORISÉES
+    // =========================================================================
+    function matchAllowedLitho(rawStr) {
+      if (!rawStr) return null;
+      const u = rawStr.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!u) return null;
+
+      // Correspondance exacte
+      if (ALLOWED_LITHOS.has(u)) return u;
+
+      // Redressement des artefacts OCR causés par les trames pointillées/hachurées du PDF :
+      // 1) WMG (souvent lu WWME, WMME, WWE, WM, WMC, WM6, UME, WHG sur fond jaune pointillé)
+      if (/^(W+M+[GE0C6Q]?|W+E|WM|WHG|WN[GE6C]|UME|WIMG)$/.test(u)) return 'WMG';
+
+      // 2) TMG (souvent lu TTME, TMME, TME, TMC, TM6, THG)
+      if (/^(T+M+[GE0C6Q]|THG|TN[GE6C])$/.test(u)) return 'TMG';
+
+      // 3) BMFG (souvent lu BMFE, BMF6, 8MFG, BMFC, BNFG, BMF)
+      if (/^([B8][MN]F[GE0C6Q]?)$/.test(u)) return 'BMFG';
+
+      // 4) BQZ (souvent lu BQZZ, B0Z, BOZ, 8QZ, BQ2, BQZ2)
+      if (/^([B8][QO0]Z+2?|[B8][QO0]2)$/.test(u)) return 'BQZ';
+
+      // 5) VQZ (souvent lu VQZZ, V0Z, VOZ, VQ2, YQZ)
+      if (/^([VY][QO0]Z+2?|[VY][QO0]2)$/.test(u)) return 'VQZ';
+
+      // 6) BFS (souvent lu BF5, 8FS, BFSS, BFE, BF)
+      if (/^([B8]F[S5]+)$/.test(u)) return 'BFS';
+
+      // 7) TIP (souvent lu T1P, TlP, TTP)
+      if (/^(T[I1L]P)$/.test(u)) return 'TIP';
+
+      // 8) MS (souvent lu M5, N5 — attention à ne pas confondre avec du bruit court comme SE)
+      if (/^(M5)$/.test(u)) return 'MS';
+
+      // 9) UG (souvent lu U6, UC, U0)
+      if (/^(U[G6C0])$/.test(u)) return 'UG';
+
+      // Tout le reste (ex: SE, EE, II, bruit des pointillés) est STRICTEMENT REJETÉ !
+      return null;
+    }
+
+    function matchAllowedStrat(rawStr) {
+      if (!rawStr) return null;
+      const u = rawStr.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!u) return null;
+
+      if (ALLOWED_STRATS.has(u)) return u;
+
+      if (/^([B8]VR|[B8]YR|BVR+)$/.test(u)) return 'BVR';
+      if (/^([S5][I1L][O0])$/.test(u)) return 'SIO';
+      if (/^(C[O0]L|C01)$/.test(u)) return 'COL';
+      if (/^(N[D0O])$/.test(u)) return 'ND';
+
+      return null;
+    }
+
+    function matchKnownDiam(rawStr) {
+      if (!rawStr) return null;
+      const u = rawStr.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (KNOWN_DIAMS.has(u)) return u.replace(/3$/, '');
+      if (/^P[QO0]3?$/.test(u)) return 'PQ';
+      if (/^H[QO0]3?$/.test(u)) return 'HQ';
+      if (/^N[QO0]3?$/.test(u)) return 'NQ';
+      if (/^B[QO0]3?$/.test(u)) return 'BQ';
+      return null;
+    }
+
+    function matchKnownMethod(rawStr) {
+      if (!rawStr) return null;
+      const u = rawStr.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (KNOWN_METHODS.has(u)) return u === 'RC' ? 'RC' : (u === 'DESTRUCTIVE' ? 'Destructive' : 'Core');
+      if (/^C[O0]RE$/.test(u)) return 'Core';
+      return null;
     }
 
     // =========================================================================
@@ -636,29 +709,25 @@
     }
 
     // =========================================================================
-    // MOTEUR UNIVERSEL DE PARSING PDF (TEXTE + OCR + TABULAIRE + STRIP-LOG)
+    // MOTEUR UNIVERSEL DE PARSING PDF (AVEC FILTRAGE STRICT DES CODES)
     // =========================================================================
-
-    // Nettoyage intelligent des confusions OCR fréquentes sur codes géologiques et nombres
     function cleanOcrToken(raw) {
       let s = (raw || '').trim().replace(/[|()[\]{}]/g, '').trim();
       if (!s) return '';
-      if (/^P[O0]3?$/i.test(s)) return s.length === 3 ? 'PQ3' : 'PQ';
-      if (/^H[O0]3?$/i.test(s)) return s.length === 3 ? 'HQ3' : 'HQ';
-      if (/^N[O0]3?$/i.test(s)) return s.length === 3 ? 'NQ3' : 'NQ';
-      if (/^B[O0]3?$/i.test(s)) return s.length === 3 ? 'BQ3' : 'BQ';
-      if (/^V[O0]Z$/i.test(s)) return 'VQZ';
-      if (/^B[O0]Z$/i.test(s)) return 'BQZ';
-      if (/^W[MN][E0CG6]$/i.test(s)) return 'WMG';
-      if (/^T[MN][E0CG6]$/i.test(s)) return 'TMG';
-      if (/^BF[5S]?$/i.test(s) || /^8FS$/i.test(s)) return 'BFS';
-      if (/^8VR$/i.test(s)) return 'BVR';
-      if (/^[5S][I1][O0]$/i.test(s)) return 'SIO';
-      if (/^C[O0]RE$/i.test(s)) return 'CORE';
+
+      // Tente de redresser vers les codes officiels dès la lecture du token
+      const mLitho = matchAllowedLitho(s);
+      if (mLitho) return mLitho;
+
+      const mStrat = matchAllowedStrat(s);
+      if (mStrat) return mStrat;
+
+      const mDiam = matchKnownDiam(s);
+      if (mDiam) return mDiam;
+
       return s;
     }
 
-    // Extraction universelle des nombres (supporte entiers, décimales virgule/point, unités m / % / cm et tirets d'échelle)
     function parseNumericValue(str) {
       if (!str) return null;
       let clean = String(str).trim()
@@ -671,7 +740,6 @@
       return Number.isFinite(val) ? val : null;
     }
 
-    // Fusionne les fragments d'un même mot ou nombre (ex: "147" + "." + "2") sans coller deux colonnes distinctes
     function mergeHorizontalFragments(rawFragments) {
       if (!rawFragments.length) return [];
       const sorted = [...rawFragments].sort((a, b) => (Math.abs(a.ny - b.ny) < 0.0045 ? a.nx0 - b.nx0 : a.ny - b.ny));
@@ -680,7 +748,6 @@
         const last = merged[merged.length - 1];
         const sameLine = last && Math.abs(frag.ny - last.ny) < 0.0045;
         const gap = last ? (frag.nx0 - last.nx1) : 999;
-        // Seuil serré (0.008) pour recoller les lettres d'un mot mais ne pas fusionner deux colonnes voisines
         if (sameLine && gap < 0.008 && gap >= -0.006) {
           const needSpace = gap > 0.0035 && !/[.,]$/.test(last.raw) && !/^[.,]/.test(frag.raw);
           last.raw += (needSpace ? ' ' : '') + frag.raw;
@@ -693,7 +760,6 @@
 
       const tokens = [];
       for (const m of merged) {
-        // Découpe si un bloc PDF contient plusieurs colonnes séparées par des espaces
         const parts = m.raw.trim().split(/\s+/);
         if (parts.length === 1) {
           const str = cleanOcrToken(m.raw);
@@ -714,53 +780,6 @@
         }
       }
       return tokens;
-    }
-
-    // Extraction des métadonnées d'en-tête quel que soit le format du log
-    function extractHeaderMetadata(pagesTokens, fileMeta) {
-      const meta = {
-        project: fileMeta.project || 'Projet',
-        activity: fileMeta.activity || 'Forage Géotechnique',
-        holeId: fileMeta.holeId || 'SONDAGE',
-        exportDate: fileMeta.exportDate || '',
-        pageCount: pagesTokens.length,
-        maxDepth: 10,
-        modeLabel: ''
-      };
-
-      // Parcours des 2 premières pages pour trouver les métadonnées
-      const samplePages = pagesTokens.slice(0, 2);
-      samplePages.forEach((pTokens) => {
-        const topTokens = pTokens.filter(t => t.ny < 0.16);
-        const lineJoin = topTokens.map(t => t.raw).join(' ');
-
-        const mProj = lineJoin.match(/(?:Project|Projet|Site)\s*[:=-]\s*([A-Za-z0-9À-ÿ_ -]{2,28}?)(?=\s+(?:Activity|Activit|Drill|Hole|Sondage|Export|Date)|$)/i);
-        const mAct  = lineJoin.match(/(?:Activity|Activit[ée]|Campaign|Campagne)\s*[:=-]\s*([A-Za-z0-9À-ÿ_ -]{2,32}?)(?=\s+(?:Drill|Hole|Sondage|Export|Date)|$)/i);
-        const mHole = lineJoin.match(/(?:Drill\s*hole|Hole\s*ID|Borehole|Sondage|Forage)\s*[:=-]\s*([A-Za-z0-9_-]{2,20})/i);
-        const mDate = lineJoin.match(/(?:Exported\s*on|Export|Date)\s*[:=-]?\s*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/i);
-
-        if (mProj) meta.project = mProj[1].trim();
-        if (mAct)  meta.activity = mAct[1].trim();
-        if (mHole) meta.holeId = mHole[1].trim().replace(/^EM1/, 'EMI');
-        if (mDate) meta.exportDate = mDate[1].trim();
-
-        // Format "Projet / Activité / HoleID" en haut de page
-        const topLines = groupTokensIntoRows(topTokens, 0.008);
-        for (const row of topLines) {
-          const txt = row.map(t => t.raw).join(' ');
-          if (txt.includes('/')) {
-            const sp = txt.split('/').map(s => s.trim()).filter(Boolean);
-            if (sp.length >= 3 && sp[2].length <= 20 && !/^\d+$/.test(sp[0])) {
-              meta.project = sp[0];
-              meta.activity = sp[1];
-              meta.holeId = sp[2].split(/\s+/)[0].replace(/^EM1/, 'EMI');
-              break;
-            }
-          }
-        }
-      });
-
-      return meta;
     }
 
     function groupTokensIntoRows(tokens, nyTolerance = 0.007) {
@@ -787,8 +806,52 @@
       return rows;
     }
 
+    function extractHeaderMetadata(pagesTokens, fileMeta) {
+      const meta = {
+        project: fileMeta.project || 'Beauvoir',
+        activity: fileMeta.activity || 'Forage Géotechnique',
+        holeId: fileMeta.holeId || 'SONDAGE',
+        exportDate: fileMeta.exportDate || '',
+        pageCount: pagesTokens.length,
+        maxDepth: 10,
+        modeLabel: ''
+      };
+
+      const samplePages = pagesTokens.slice(0, 2);
+      samplePages.forEach((pTokens) => {
+        const topTokens = pTokens.filter(t => t.ny < 0.16);
+        const lineJoin = topTokens.map(t => t.raw).join(' ');
+
+        const mProj = lineJoin.match(/(?:Project|Projet|Site)\s*[:=-]\s*([A-Za-z0-9À-ÿ_ -]{2,28}?)(?=\s+(?:Activity|Activit|Drill|Hole|Sondage|Export|Date)|$)/i);
+        const mAct  = lineJoin.match(/(?:Activity|Activit[ée]|Campaign|Campagne)\s*[:=-]\s*([A-Za-z0-9À-ÿ_ -]{2,32}?)(?=\s+(?:Drill|Hole|Sondage|Export|Date)|$)/i);
+        const mHole = lineJoin.match(/(?:Drill\s*hole|Hole\s*ID|Borehole|Sondage|Forage)\s*[:=-]\s*([A-Za-z0-9_-]{2,20})/i);
+        const mDate = lineJoin.match(/(?:Exported\s*on|Export|Date)\s*[:=-]?\s*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/i);
+
+        if (mProj) meta.project = mProj[1].trim();
+        if (mAct)  meta.activity = mAct[1].trim();
+        if (mHole) meta.holeId = mHole[1].trim().replace(/^EM1/, 'EMI');
+        if (mDate) meta.exportDate = mDate[1].trim();
+
+        const topLines = groupTokensIntoRows(topTokens, 0.008);
+        for (const row of topLines) {
+          const txt = row.map(t => t.raw).join(' ');
+          if (txt.includes('/')) {
+            const sp = txt.split('/').map(s => s.trim()).filter(Boolean);
+            if (sp.length >= 3 && sp[2].length <= 20 && !/^\d+$/.test(sp[0])) {
+              meta.project = sp[0];
+              meta.activity = sp[1];
+              meta.holeId = sp[2].split(/\s+/)[0].replace(/^EM1/, 'EMI');
+              break;
+            }
+          }
+        }
+      });
+
+      return meta;
+    }
+
     // =========================================================================
-    // MODE 1 : EXTRACTION TABULAIRE (PDF avec colonnes From / To / De / À)
+    // MODE 1 : EXTRACTION TABULAIRE (From / To) — FILTRÉE STRICTEMENT
     // =========================================================================
     function tryParseTabularPages(pagesTokens) {
       const lithoSegments = [];
@@ -799,7 +862,6 @@
       let maxD = 0;
 
       pagesTokens.forEach((pTokens) => {
-        // Détection des positions X des en-têtes si présents sur la page
         let colHdr = { rqd: null, tcr: null };
         pTokens.filter(t => t.ny < 0.25).forEach(t => {
           const u = t.str.toUpperCase();
@@ -811,12 +873,11 @@
         for (const row of rows) {
           if (row.length < 3) continue;
 
-          // Cherche deux nombres croissants en début de ligne : From -> To
           const n0 = parseNumericValue(row[0].str);
           const n1 = parseNumericValue(row[1].str);
           if (n0 === null || n1 === null) continue;
           if (n0 < 0 || n1 <= n0 || (n1 - n0) > 250 || n1 > 3000) continue;
-          if (row[1].nx > 0.45) continue; // From et To doivent être dans la moitié gauche
+          if (row[1].nx > 0.45) continue;
 
           const from = Number(n0.toFixed(2));
           const to   = Number(n1.toFixed(2));
@@ -825,17 +886,20 @@
 
           for (let k = 2; k < row.length; k++) {
             const tok = row[k];
-            const up = tok.str.toUpperCase();
-            const num = parseNumericValue(tok.str);
+            const lMatch = matchAllowedLitho(tok.str);
+            const sMatch = matchAllowedStrat(tok.str);
+            const dMatch = matchKnownDiam(tok.str);
+            const mMatch = matchKnownMethod(tok.str);
+            const num    = parseNumericValue(tok.str);
 
-            if (ALLOWED_LITHOS.has(up)) {
-              rowLitho = up;
-            } else if (ALLOWED_STRATS.has(up)) {
-              rowStrat = up;
-            } else if (KNOWN_DIAMS.has(up)) {
-              rowDiam = up.replace(/3$/, '');
-            } else if (KNOWN_METHODS.has(up)) {
-              rowMeth = up === 'RC' ? 'RC' : 'Core';
+            if (lMatch) {
+              rowLitho = lMatch;
+            } else if (sMatch) {
+              rowStrat = sMatch;
+            } else if (dMatch) {
+              rowDiam = dMatch;
+            } else if (mMatch) {
+              rowMeth = mMatch;
             } else if (num !== null) {
               numericTail.push({ val: num, nx: tok.nx, hasPct: tok.raw.includes('%') });
             }
@@ -861,7 +925,6 @@
                 }
               });
             } else if (numericTail.length >= 2) {
-              // Heuristique standard : TCR (cm, souvent > 100) et RQD (%, 0-100)
               const a = numericTail[numericTail.length - 2];
               const b = numericTail[numericTail.length - 1];
               if (b.hasPct || (a.val > 100 && b.val <= 100)) {
@@ -881,7 +944,6 @@
         }
       });
 
-      // On valide le mode tabulaire si suffisamment d'intervalles structurés ont été trouvés
       if (tabularRuns.length >= 5 || lithoSegments.length >= 3) {
         return {
           isTabular: true,
@@ -910,7 +972,7 @@
         } else {
           const f = Math.max(last.to, seg.from);
           if (seg.to > f) {
-            if (f > last.to) last.to = f; // bouche les micro-trous
+            if (f > last.to) last.to = f;
             out.push({ from: f, to: seg.to, [key]: seg[key] });
           }
         }
@@ -921,8 +983,36 @@
       return out;
     }
 
+    // Harmonise la stratigraphie selon la règle métier : Veines/Brèches/TIP -> ND si non défini autrement
+    function assignStratigraphyToLithology(lithology, stratigraphy, hasExplicitStratObs, finalMaxDepth) {
+      if (!hasExplicitStratObs) {
+        const derived = lithology.map(l => ({
+          from: l.from,
+          to: l.to,
+          code: getLithoInfo(l.code).defaultStrat || 'ND'
+        }));
+        const compressed = compressAdjacentIntervals(derived, 'code', finalMaxDepth, 'ND');
+        lithology.forEach(l => {
+          l.strati = getLithoInfo(l.code).defaultStrat || 'ND';
+        });
+        return compressed;
+      }
+
+      lithology.forEach(l => {
+        const info = getLithoInfo(l.code);
+        if (info.isVein || l.code === 'TIP') {
+          l.strati = 'ND';
+        } else {
+          const mid = (l.from + l.to) / 2;
+          const st = stratigraphy.find(s => mid >= s.from && mid <= s.to);
+          l.strati = (st && ALLOWED_STRATS.has(st.code)) ? st.code : (info.defaultStrat || 'ND');
+        }
+      });
+      return stratigraphy;
+    }
+
     // =========================================================================
-    // MODE 2 : EXTRACTION STRIP-LOG GRAPHIQUE + ASSEMBLAGE UNIVERSEL
+    // MODE 2 : EXTRACTION STRIP-LOG GRAPHIQUE (FILTRÉE SUR LES 9 + 4 CODES)
     // =========================================================================
     function buildDatasetFromNormalizedPages(pagesTokens, fileMeta, modeUsed) {
       const HEADER_IGNORE = /^(Project|Projet|Activity|Drill|hole|Exported|Geotech|Drilling|Lithology|Litho|Stratigraphy|Strat|Method|Diameter|Core|Diam|TCR|RQD|cm|pct|Depth|Profondeur|From|To|De|Page|NEW)$/i;
@@ -930,21 +1020,17 @@
       const meta = extractHeaderMetadata(pagesTokens, fileMeta);
       meta.modeLabel = modeUsed;
 
-      // 1) Test prioritaire : est-ce un PDF tabulaire (colonnes From / To explicites) ?
+      // 1) Test Mode Tabulaire
       const tabAttempt = tryParseTabularPages(pagesTokens);
       if (tabAttempt.isTabular && tabAttempt.maxDepth >= 5) {
         const finalMax = Number(Math.max(5, tabAttempt.maxDepth).toFixed(1));
         meta.maxDepth = finalMax;
-        const lithology    = compressAdjacentIntervals(tabAttempt.lithoSegments, 'code', finalMax, 'WMG');
-        const stratigraphy = compressAdjacentIntervals(tabAttempt.stratSegments, 'code', finalMax, 'ND');
-        const diameters    = compressAdjacentIntervals(tabAttempt.diamSegments, 'diam', finalMax, 'HQ');
-        const methods      = compressAdjacentIntervals(tabAttempt.methSegments, 'method', finalMax, 'Core');
+        const lithology  = compressAdjacentIntervals(tabAttempt.lithoSegments, 'code', finalMax, 'WMG');
+        let stratigraphy = compressAdjacentIntervals(tabAttempt.stratSegments, 'code', finalMax, 'ND');
+        const diameters  = compressAdjacentIntervals(tabAttempt.diamSegments, 'diam', finalMax, 'HQ');
+        const methods    = compressAdjacentIntervals(tabAttempt.methSegments, 'method', finalMax, 'Core');
 
-        lithology.forEach(l => {
-          const mid = (l.from + l.to) / 2;
-          const st = stratigraphy.find(s => mid >= s.from && mid <= s.to);
-          l.strati = st ? st.code : 'ND';
-        });
+        stratigraphy = assignStratigraphyToLithology(lithology, stratigraphy, tabAttempt.stratSegments.length > 0, finalMax);
 
         const runs = tabAttempt.tabularRuns
           .sort((a, b) => a.from - b.from)
@@ -962,11 +1048,11 @@
           methods,
           runs,
           qualityScore: runs.length + lithology.length * 2,
-          diagLog: `[Mode Tabulaire From/To détecté]\nSource : ${modeUsed}\nPages : ${meta.pageCount} • Profondeur max : ${finalMax} m\nIntervalles litho : ${lithology.length} • Passes RQD/TCR : ${runs.length}`
+          diagLog: `[Mode Tabulaire From/To — Référentiel strict]\nSource : ${modeUsed}\nPages : ${meta.pageCount} • Profondeur max : ${finalMax} m\nIntervalles litho : ${lithology.length} • Passes RQD/TCR : ${runs.length}`
         };
       }
 
-      // 2) Mode Strip-Log Graphique (échelle de profondeur verticale + colonnes dynamiques)
+      // 2) Mode Strip-Log Graphique
       const colHeaders = { depth: [], litho: [], strat: [], method: [], diam: [], tcr: [], rqd: [] };
       const depthNxs = [], lithoNxs = [], stratNxs = [], methodNxs = [], diamNxs = [], rightNumNxs = [];
 
@@ -974,7 +1060,6 @@
         pTokens.forEach(t => {
           const up = t.str.toUpperCase();
 
-          // Repérage des en-têtes de colonnes sur la partie haute de la page
           if (t.ny < 0.22) {
             if (/^(DEPTH|PROF|PROFONDEUR)$/i.test(up)) colHeaders.depth.push(t.nx);
             if (/^(LITHOLOGY|LITHO|LITHOLOGIE)$/i.test(up)) colHeaders.litho.push(t.nx);
@@ -989,10 +1074,10 @@
           const numVal = parseNumericValue(t.str);
 
           if (t.nx < 0.24 && numVal !== null) depthNxs.push(t.nx);
-          if (ALLOWED_LITHOS.has(up)) lithoNxs.push(t.nx);
-          if (ALLOWED_STRATS.has(up)) stratNxs.push(t.nx);
-          if (KNOWN_METHODS.has(up)) methodNxs.push(t.nx);
-          if (KNOWN_DIAMS.has(up)) diamNxs.push(t.nx);
+          if (matchAllowedLitho(up)) lithoNxs.push(t.nx);
+          if (matchAllowedStrat(up)) stratNxs.push(t.nx);
+          if (matchKnownMethod(up)) methodNxs.push(t.nx);
+          if (matchKnownDiam(up)) diamNxs.push(t.nx);
           if (t.nx > 0.42 && numVal !== null) rightNumNxs.push(t.nx);
         });
       });
@@ -1009,7 +1094,6 @@
       const nxMethod = median(methodNxs, median(colHeaders.method, 0.48));
       const nxDiam   = median(diamNxs,   median(colHeaders.diam,   0.60));
 
-      // Séparation dynamique TCR vs RQD (par en-tête ou clustering K-means 1D)
       let nxTcr = median(colHeaders.tcr, null);
       let nxRqd = median(colHeaders.rqd, null);
 
@@ -1027,7 +1111,6 @@
           if (nxTcr === null) nxTcr = Math.min(c1, c2);
           if (nxRqd === null) nxRqd = Math.max(c1, c2);
         } else if (nxRqd === null) {
-          // Une seule colonne numérique à droite -> c'est généralement le RQD
           nxRqd = median(sortedRight, 0.85);
           nxTcr = nxRqd - 0.12;
         }
@@ -1039,9 +1122,9 @@
       let runningMaxDepth = 0;
       let prevPageSpan = 15;
       let totalScaleTicksFound = 0;
+      let rejectedTokensCount = 0;
 
       pagesTokens.forEach((pTokens, pIdx) => {
-        // Détection de l'axe vertical des profondeurs sur la page courante
         const candidates = [];
         pTokens.forEach(t => {
           if (t.ny < 0.04 || t.ny > 0.975) return;
@@ -1054,7 +1137,6 @@
         });
         candidates.sort((a, b) => a.ny - b.ny);
 
-        // Recherche de la plus longue chaîne strictement monotone (robuste aux bruits OCR et échelles variées)
         let bestChain = [];
         for (let i = 0; i < candidates.length; i++) {
           const chain = [candidates[i]];
@@ -1065,7 +1147,6 @@
             const dNy = curr.ny - prev.ny;
             if (dNy > 0.012 && dDepth > 0 && dDepth <= 200) {
               const localSlope = dDepth / dNy;
-              // Accepte des échelles de 2 m/page jusqu'à 500 m/page
               if (localSlope >= 2 && localSlope <= 600) {
                 if (chain.length >= 2) {
                   const baseSlope = (prev.depth - chain[0].depth) / (prev.ny - chain[0].ny);
@@ -1080,7 +1161,6 @@
 
         totalScaleTicksFound += bestChain.length;
 
-        // Régression linéaire Moindres Carrés sur les graduations de l'axe
         let slope = prevPageSpan / 0.86;
         let intercept = runningMaxDepth - slope * 0.08;
 
@@ -1107,10 +1187,8 @@
           intercept = bestChain[0].depth - slope * bestChain[0].ny;
         }
 
-        // Détermination des bornes Y réelles de la zone graphique sur la page
         const minTickNy = bestChain.length ? Math.min(0.11, bestChain[0].ny) : (pIdx === 0 ? 0.09 : 0.05);
         const maxTickNy = bestChain.length ? Math.max(0.92, bestChain[bestChain.length - 1].ny) : 0.95;
-
         const nyToDepth = (ny) => Math.max(0, Number((slope * ny + intercept).toFixed(2)));
 
         let maxContentNy = bestChain.length ? bestChain[bestChain.length - 1].ny : 0.1;
@@ -1120,32 +1198,30 @@
           if (t.ny < minTickNy - 0.015 || t.ny > 0.97) return;
           if (t.nx <= nxDepth + 0.045) return;
           if (t.raw.includes('/') && t.ny < 0.10) return;
+          if (!t.str || HEADER_IGNORE.test(t.str)) return;
 
-          const tokenClean = cleanOcrToken(t.str);
-          if (!tokenClean || HEADER_IGNORE.test(tokenClean)) return;
-          const up = tokenClean.toUpperCase();
-
-          // Ignore les repères de grille RQD (0, 25, 50, 75, 90, 100) alignés tout en haut sous l'en-tête
+          const up = t.str.toUpperCase();
           if (t.ny < 0.14 && /^(0|25|50|75|90|100)$/.test(up)) return;
 
           const d = nyToDepth(t.ny);
 
-          if (ALLOWED_LITHOS.has(up) && Math.abs(t.nx - nxLitho) < 0.16) {
-            lithoObs.push({ depth: d, code: up });
+          // Vérification STRICTE contre les référentiels officiels uniquement
+          const lCode = Math.abs(t.nx - nxLitho) < 0.15 ? matchAllowedLitho(up) : null;
+          const sCode = Math.abs(t.nx - nxStrat) < 0.15 ? matchAllowedStrat(up) : null;
+          const mCode = Math.abs(t.nx - nxMethod) < 0.16 ? matchKnownMethod(up) : null;
+          const dCode = Math.abs(t.nx - nxDiam) < 0.16 ? matchKnownDiam(up) : null;
+
+          if (lCode) {
+            lithoObs.push({ depth: d, code: lCode });
             if (t.ny > maxContentNy) maxContentNy = t.ny;
-          } else if (ALLOWED_STRATS.has(up) && Math.abs(t.nx - nxStrat) < 0.16) {
-            stratObs.push({ depth: d, code: up });
+          } else if (sCode) {
+            stratObs.push({ depth: d, code: sCode });
             if (t.ny > maxContentNy) maxContentNy = t.ny;
-          } else if (KNOWN_METHODS.has(up) && Math.abs(t.nx - nxMethod) < 0.16) {
-            methodObs.push({ depth: d, method: up === 'RC' ? 'RC' : 'Core' });
+          } else if (mCode) {
+            methodObs.push({ depth: d, method: mCode });
             if (t.ny > maxContentNy) maxContentNy = t.ny;
-          } else if (KNOWN_DIAMS.has(up) && Math.abs(t.nx - nxDiam) < 0.16) {
-            diamObs.push({ depth: d, diam: up.replace(/3$/, '') });
-            if (t.ny > maxContentNy) maxContentNy = t.ny;
-          } else if (/^[A-Z]{2,5}$/.test(up) && Math.abs(t.nx - nxLitho) < 0.055 && t.ny > 0.13) {
-            // Supporte automatiquement un nouveau code lithologique inconnu placé pile dans la colonne Lithology
-            registerDynamicLitho(up);
-            lithoObs.push({ depth: d, code: up });
+          } else if (dCode) {
+            diamObs.push({ depth: d, diam: dCode });
             if (t.ny > maxContentNy) maxContentNy = t.ny;
           } else {
             const numVal = parseNumericValue(t.str);
@@ -1167,6 +1243,9 @@
               } else {
                 row.tcr = Math.round(numVal);
               }
+            } else if (/^[A-Z]{2,6}$/.test(up)) {
+              // Bruit OCR hors référentiel (ex: SE, EE...) -> comptabilisé en diagnostic mais ignoré !
+              rejectedTokensCount++;
             }
           }
         });
@@ -1182,13 +1261,10 @@
       const finalMaxDepth = Math.max(5, Number(runningMaxDepth.toFixed(1)));
       meta.maxDepth = finalMaxDepth;
 
-      // Conversion des observations ponctuelles (placées au centre de leur boîte) en intervalles continus
-      // Préserve fidèlement les veines fines (VQZ, BQZ, BFS, UG)
       function observationsToIntervals(obsList, prop, fallbackValue, checkVein = false) {
         if (!obsList.length) return [{ from: 0, to: finalMaxDepth, [prop]: fallbackValue }];
         const sorted = [...obsList].sort((a, b) => a.depth - b.depth);
 
-        // Déduplication des étiquettes quasi-superposées
         const clean = [];
         for (const item of sorted) {
           const prev = clean[clean.length - 1];
@@ -1208,13 +1284,10 @@
           const isVein = checkVein && getLithoInfo(curr[prop]).isVein;
 
           if (isVein) {
-            // Une veine encadrée par deux observations d'encaissant garde une épaisseur réaliste (~0.8m à 1.2m)
             const halfW = 0.45;
             const vFrom = Math.max(prev ? prev.depth + 0.1 : 0, Number((curr.depth - halfW).toFixed(1)));
             const vTo   = Math.min(next ? next.depth - 0.1 : finalMaxDepth, Number((curr.depth + halfW).toFixed(1)));
-            if (rawSegs.length && vFrom > rawSegs[rawSegs.length - 1].to) {
-              rawSegs[rawSegs.length - 1].to = vFrom;
-            } else if (rawSegs.length && vFrom < rawSegs[rawSegs.length - 1].to) {
+            if (rawSegs.length) {
               rawSegs[rawSegs.length - 1].to = vFrom;
             }
             if (vTo > vFrom) {
@@ -1236,18 +1309,13 @@
         return compressAdjacentIntervals(rawSegs, prop, finalMaxDepth, fallbackValue);
       }
 
-      const lithology    = observationsToIntervals(lithoObs, 'code', 'WMG', true);
-      const stratigraphy = observationsToIntervals(stratObs, 'code', 'ND', false);
-      const diameters    = observationsToIntervals(diamObs, 'diam', 'HQ', false);
-      const methods      = observationsToIntervals(methodObs, 'method', 'Core', false);
+      const lithology  = observationsToIntervals(lithoObs, 'code', 'WMG', true);
+      let stratigraphy = observationsToIntervals(stratObs, 'code', 'ND', false);
+      const diameters  = observationsToIntervals(diamObs, 'diam', 'HQ', false);
+      const methods    = observationsToIntervals(methodObs, 'method', 'Core', false);
 
-      lithology.forEach(l => {
-        const mid = (l.from + l.to) / 2;
-        const st = stratigraphy.find(s => mid >= s.from && mid <= s.to);
-        l.strati = st ? st.code : 'ND';
-      });
+      stratigraphy = assignStratigraphyToLithology(lithology, stratigraphy, stratObs.length > 0, finalMaxDepth);
 
-      // Reconstruction des passes RQD / TCR
       runRows.sort((a, b) => a.depth - b.depth);
       const dedupRuns = [];
       runRows.forEach(r => {
@@ -1262,7 +1330,6 @@
         let from = i === 0 ? 0 : Number(((dedupRuns[i - 1].depth + curr.depth) / 2).toFixed(2));
         let to   = i === dedupRuns.length - 1 ? finalMaxDepth : Number(((curr.depth + dedupRuns[i + 1].depth) / 2).toFixed(2));
 
-        // Si le TCR (en cm) est connu et que l'écart entre deux passes est énorme (trou de mesure), on borne à la longueur de passe
         if (curr.tcr && curr.tcr > 20 && (to - from) > (curr.tcr / 100) * 2.5) {
           const estHalf = Math.min(3.0, Math.max(0.5, (curr.tcr / 100) / 2));
           if (i === 0 && curr.depth > estHalf * 2.5) from = Number((curr.depth - estHalf).toFixed(2));
@@ -1292,11 +1359,11 @@
         runs,
         qualityScore,
         diagLog:
-          `[Mode Strip-Log Graphique détecté]\n` +
+          `[Mode Strip-Log Graphique — Référentiel strict verrouillé]\n` +
           `Source : ${modeUsed} (${meta.pageCount} pages)\n` +
-          `Repères profondeur trouvés : ${totalScaleTicksFound} • Profondeur finale : ${finalMaxDepth} m\n` +
-          `Colonnes X détectées : Depth=${nxDepth.toFixed(2)}, Litho=${nxLitho.toFixed(2)}, Strat=${nxStrat.toFixed(2)}, Diam=${nxDiam.toFixed(2)}, TCR=${nxTcr.toFixed(2)}, RQD=${nxRqd.toFixed(2)}\n` +
-          `Observations extraites : ${lithoObs.length} lithos, ${stratObs.length} stratis, ${runs.length} passes RQD/TCR.`
+          `Repères profondeur : ${totalScaleTicksFound} • Profondeur finale : ${finalMaxDepth} m\n` +
+          `Observations valides : ${lithoObs.length} lithos, ${stratObs.length} stratis, ${runs.length} passes RQD/TCR\n` +
+          `Artefacts OCR hors référentiel filtrés/ignorés : ${rejectedTokensCount}`
       };
     }
 
@@ -1337,8 +1404,10 @@
 
           const result = await worker.recognize(offCanvas);
           const words = (result && result.data && result.data.words) ? result.data.words : [];
+          // On filtre les faux-positifs OCR de très basse confiance générés par les pointillés du fond jaune
           const rawFrags = words.map(w => {
             if (!w.text || !w.text.trim()) return null;
+            if (typeof w.confidence === 'number' && w.confidence < 35 && !/\d/.test(w.text)) return null;
             return {
               raw: w.text.trim(),
               nx0: Math.max(0, Math.min(1, w.bbox.x0 / vp.width)),
@@ -1365,7 +1434,6 @@
       const forceRealParse = document.getElementById('toggle-force-parse').checked;
       const cleanName = file.name.toUpperCase();
 
-      // Si l'utilisateur décoche "Parser réel PDF", on autorise les presets rapides
       if (!forceRealParse && !forceOcr) {
         if (cleanName.includes('EMI0113') || cleanName.includes('EM10113')) {
           document.getElementById('preset-select').value = 'EMI0113';
@@ -1405,7 +1473,6 @@
         return;
       }
 
-      // Passe 1 : Extraction vectorielle rapide du texte natif PDF.js
       const textPages = [];
       let totalTokens = 0;
 
@@ -1417,7 +1484,6 @@
 
         for (const it of content.items) {
           if (!it.str || !it.str.trim()) continue;
-          // Prise en compte des transformations / rotations éventuelles de PDF.js
           const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
           const x0 = tx[4];
           const y0 = tx[5];
@@ -1436,7 +1502,6 @@
         totalTokens += merged.length;
       }
 
-      // Vérifie non seulement le nombre de mots, mais surtout si de vraies données géologiques ont été extraites !
       if (totalTokens >= 15) {
         const parsed = buildDatasetFromNormalizedPages(textPages, { holeId: baseHoleId }, `Texte PDF natif (${numPages} p.)`);
         if (parsed.qualityScore >= 4 && (parsed.runs.length >= 2 || parsed.lithology.length >= 2 || parsed.meta.maxDepth > 12)) {
@@ -1446,8 +1511,7 @@
         }
       }
 
-      // Passe 2 automatique : Si le PDF est un scan image ou vectorisé en courbes (polices non extractibles), bascule en OCR !
-      showToast('Peu de données texte exploitables — lancement automatique de l’OCR visuel...');
+      showToast('PDF image détecté — lancement automatique de l’OCR visuel...');
       await runOcrOnPdf(pdf, baseHoleId);
     }
 
@@ -1532,7 +1596,8 @@
         }
       });
 
-      const uniqueCodes = [...new Set(lithology.map(l => l.code))];
+      // Uniquement les codes appartenant aux 9 lithologies autorisées
+      const uniqueCodes = [...new Set(lithology.map(l => l.code))].filter(c => ALLOWED_LITHOS.has(c));
       const listEl = document.getElementById('sidebar-litho-list');
       listEl.innerHTML = '';
       uniqueCodes.forEach(code => {
@@ -1553,10 +1618,11 @@
         picker.value = info.color;
         picker.className = 'sr-only';
         picker.oninput = (e) => {
-          getLithoInfo(code);
-          LITHO_STYLES[code].color = e.target.value;
-          row.querySelector('span').style.backgroundColor = e.target.value;
-          renderSVGLog();
+          if (LITHO_STYLES[code]) {
+            LITHO_STYLES[code].color = e.target.value;
+            row.querySelector('span').style.backgroundColor = e.target.value;
+            renderSVGLog();
+          }
         };
         row.appendChild(picker);
         listEl.appendChild(row);
@@ -1568,8 +1634,8 @@
         <tr>
           <td class="py-1 px-3">${l.from.toFixed(1)}</td>
           <td class="py-1 px-3">${l.to.toFixed(1)}</td>
-          <td class="py-1 px-3 font-bold">${escXml(l.code)}</td>
-          <td class="py-1 px-3">${escXml(l.strati || '—')}</td>
+          <td class="py-1 px-3 font-bold">${escXml(l.code)} <span class="text-slate-400 font-normal">(${escXml(getLithoInfo(l.code).name)})</span></td>
+          <td class="py-1 px-3">${escXml(getStratLabel(l.strati))}</td>
         </tr>
       `).join('');
       document.getElementById('diag-runs-tbody').innerHTML = runs.map(r => {
@@ -1637,7 +1703,7 @@
         rqd:    { x: 546, w: 224, lines: ['RQD (%)', ''] }
       };
 
-      const uniqueCodes = [...new Set(lithology.map(l => l.code))];
+      const uniqueCodes = [...new Set(lithology.map(l => l.code))].filter(c => ALLOWED_LITHOS.has(c));
       const legendRows = Math.max(1, Math.ceil(uniqueCodes.length / 6));
 
       const W = 790;
@@ -1655,7 +1721,7 @@
       svg += `<defs>`;
       uniqueCodes.forEach(code => {
         const info = getLithoInfo(code);
-        const safeId = escXml(code);
+        const safeId = escXml(info.code);
         if (info.pattern === 'foliated') {
           svg += `<pattern id="pat-${safeId}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="${info.color}"/><path d="M-4,4 L4,-4 M0,16 L16,0 M12,20 L20,12" stroke="#1e1b18" stroke-width="1.5" stroke-opacity="0.48"/></pattern>`;
         } else if (info.pattern === 'speckled') {
@@ -1697,7 +1763,7 @@
         svg += `<text x="${gx}" y="${plotTop - 6}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#334155">${pct}</text>`;
       });
 
-      // 1. Colonne Depth (m) avec graduations complètes et chiffres dynamiques
+      // 1. Colonne Depth (m)
       const dc = cols.depth;
       const rulerX = dc.x + 26;
       const rulerW = dc.w - 26;
@@ -1731,7 +1797,7 @@
         const y2 = yOf(seg.to);
         const h = Math.max(2.0, y2 - y1);
         const info = getLithoInfo(seg.code);
-        const safeCode = escXml(seg.code);
+        const safeCode = escXml(info.code);
 
         svg += `<rect x="${cols.litho.x}" y="${y1}" width="${cols.litho.w}" height="${h}" fill="url(#pat-${safeCode})" stroke="#0f172a" stroke-width="${info.isVein ? '0.9' : '1.0'}"/>`;
 
@@ -1742,17 +1808,16 @@
 
         if (!info.isVein && visH >= 20) {
           const cx = cols.litho.x + cols.litho.w / 2;
-          const bw = Math.max(44, seg.code.length * 9 + 16);
+          const bw = Math.max(44, info.code.length * 9 + 16);
           svg += `<rect x="${cx - bw / 2}" y="${midY - 9.5}" width="${bw}" height="19" rx="4" fill="#ffffff" fill-opacity="0.9" stroke="#0f172a" stroke-width="0.8"/>`;
           svg += `<text x="${cx}" y="${midY + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">${safeCode}</text>`;
         } else if (info.isVein || visH < 20) {
           if (visH >= 0.8) {
-            veinCallouts.push({ code: seg.code, from: seg.from, to: seg.to, midY });
+            veinCallouts.push({ code: info.code, from: seg.from, to: seg.to, midY });
           }
         }
       });
 
-      // Étiquettes déportées pour les veines fines / petits bancs (placées proprement sur le bord droit de Lithology pour ne pas masquer l'échelle)
       let lastCalloutY = -999;
       veinCallouts.forEach(vc => {
         const labelText = `${vc.code} (${vc.from.toFixed(1)}m)`;
@@ -1851,7 +1916,7 @@
       svg += `</g>`;
       svg += `<rect x="${cols.rqd.x}" y="${plotTop}" width="${cols.rqd.w}" height="${plotH}" fill="none" stroke="#0f172a" stroke-width="1.5"/>`;
 
-      // 5. Légende de bas de page (multi-lignes si > 6 lithologies)
+      // 5. Légende de bas de page (uniquement les lithologies officielles présentes)
       const legTop = plotTop + plotH + 22;
       svg += `<line x1="16" y1="${legTop - 8}" x2="${W - 16}" y2="${legTop - 8}" stroke="#cbd5e1" stroke-width="1.2"/>`;
 
@@ -1926,14 +1991,15 @@
         const litho = lithology.find(l => depth >= l.from && depth <= l.to) || lithology[lithology.length - 1];
         const lInfo = getLithoInfo(litho ? litho.code : 'WMG');
         const strati = stratigraphy.find(s => depth >= s.from && depth <= s.to);
-        const meth = methods.find(m => depth >= m.from && depth <= m.to); // Bug corrigé ici
+        const sCode = (lInfo.isVein || lInfo.code === 'TIP') ? 'ND' : (strati ? strati.code : 'ND');
+        const meth = methods.find(m => depth >= m.from && depth <= m.to);
         const run = runs.find(r => depth >= r.from && depth <= r.to);
         const deere = getDeereClass(run ? run.rqd : null);
 
         document.getElementById('hover-details').innerHTML = `
           <div>Passe : <strong class="text-white">${run ? `${run.from.toFixed(1)} – ${run.to.toFixed(1)} m` : '—'}</strong></div>
           <div>Lithologie : <strong class="text-amber-300">${escXml(lInfo.code)}</strong> <span class="text-slate-400">(${escXml(lInfo.name)})</span></div>
-          <div>Stratigraphie : <strong class="text-white">${strati ? escXml(strati.code) : '—'}</strong></div>
+          <div>Stratigraphie : <strong class="text-white">${escXml(sCode)}</strong> <span class="text-slate-400">(${escXml(STRAT_INFO[sCode] || STRAT_INFO.ND)})</span></div>
           <div>Méthode / Diam : <strong class="text-white">${meth ? escXml(meth.method) : 'Core'} / ${run ? escXml(run.diam) : '—'}</strong></div>
           <div>TCR : <strong class="text-sky-300">${run && run.tcr !== null ? `${run.tcr} cm` : '—'}</strong></div>
           <div>RQD : <strong style="background:${run && run.rqd !== null ? deere.color : '#334155'}; color:${run && run.rqd >= 50 && run.rqd < 90 ? '#0f172a' : '#fff'}; padding:1px 6px; border-radius:4px;">
@@ -1950,7 +2016,7 @@
     }
 
     // =========================================================================
-    // EXPORT PNG FIABILISÉ (ANTI-CRASH MÉMOIRE CANVAS & BLOB HAUTE VITESSE)
+    // EXPORT PNG FIABILISÉ
     // =========================================================================
     function downloadPNG() {
       const svgEl = document.getElementById('strip-log-svg');
@@ -1965,7 +2031,6 @@
       const w = Number(clone.getAttribute('width')) || 790;
       const h = Number(clone.getAttribute('height')) || 1200;
 
-      // Protection contre la limite hardware de hauteur des Canvas navigateurs (max 16384 px)
       const MAX_CANVAS_DIM = 14000;
       const scale = Math.max(1, Math.min(2.5, MAX_CANVAS_DIM / Math.max(w, h)));
 
@@ -2016,7 +2081,7 @@
       };
       img.onerror = () => {
         URL.revokeObjectURL(url);
-        showToast('Erreur de sérialisation SVG vers PNG (vérifiez le logo personnalisé).', true);
+        showToast('Erreur de sérialisation SVG vers PNG.', true);
       };
       img.src = url;
     }
