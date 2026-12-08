@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Log Géologique &amp; Géotechnique — Imerys</title>
+  <title>Log Géologique &amp; Géotechnique — Universal PDF to PNG</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
@@ -38,7 +38,7 @@
     .drop-overlay {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.72);
+      background: rgba(15, 23, 42, 0.75);
       backdrop-filter: blur(3px);
       border: 4px dashed #f59e0b;
       display: none;
@@ -63,8 +63,8 @@
   <div id="drop-overlay" class="drop-overlay">
     <div class="bg-slate-900 text-white px-8 py-6 rounded-2xl shadow-2xl border border-amber-400/50 text-center max-w-md">
       <div class="text-3xl mb-2">📂</div>
-      <div class="text-lg font-extrabold text-amber-400">Déposez votre PDF de sondage ici</div>
-      <div class="text-xs text-slate-300 mt-1">Compatible PDF texte natif &amp; PDF scanné/image (OCR automatique)</div>
+      <div class="text-lg font-extrabold text-amber-400">Déposez n'importe quel PDF de sondage</div>
+      <div class="text-xs text-slate-300 mt-1">Détection auto : Strip-Log graphique, Tableau From/To ou PDF Scanné (OCR)</div>
     </div>
   </div>
 
@@ -88,7 +88,7 @@
               0 – 301 m
             </span>
             <span id="hdr-stats-badge" class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
-              23 p. • 2 intervalles • 80 passes RQD
+              23 p. • 3 intervalles • 95 passes RQD
             </span>
           </div>
         </div>
@@ -96,7 +96,7 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <div class="flex items-center gap-1.5 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5">
-          <label for="preset-select" class="text-xs text-slate-400 font-medium">Sondage préchargé :</label>
+          <label for="preset-select" class="text-xs text-slate-400 font-medium">Exemple :</label>
           <select id="preset-select" class="bg-slate-900 text-amber-300 text-xs font-bold rounded px-2 py-1 border border-slate-700 outline-none cursor-pointer">
             <option value="EMI0113" selected>EMI0113 (0 – 301 m)</option>
             <option value="EMI0112">EMI0112 (0 – 501 m)</option>
@@ -105,16 +105,21 @@
           </select>
         </div>
 
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-[11px] text-slate-300 cursor-pointer select-none" title="Cochez pour forcer l'analyse réelle du PDF même si son nom correspond à un exemple préchargé">
+          <input id="toggle-force-parse" type="checkbox" checked class="w-3.5 h-3.5 rounded text-emerald-500" />
+          <span>Parser réel PDF</span>
+        </label>
+
         <input id="pdf-file-input" type="file" accept=".pdf,application/pdf" class="hidden" />
         <button id="btn-import-pdf" type="button"
           class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition shadow-sm cursor-pointer">
-          <span>📂 Importer un PDF</span>
+          <span>📂 Importer PDF</span>
         </button>
 
         <input id="logo-file-input" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
         <button id="btn-import-logo" type="button"
           class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
-          <span>🏷️ Logo PNG</span>
+          <span>🏷️ Logo</span>
         </button>
 
         <button id="btn-diagnostic" type="button"
@@ -129,12 +134,12 @@
       </div>
     </div>
 
-    <!-- Barre de progression OCR -->
+    <!-- Barre de progression Extraction / OCR -->
     <div id="ocr-progress-panel" class="hidden bg-slate-950 border-t border-slate-800 px-4 py-2.5">
       <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div class="flex items-center gap-2.5 text-xs">
           <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping"></span>
-          <span id="ocr-progress-label" class="font-semibold text-amber-300">Analyse OCR Visuel en cours...</span>
+          <span id="ocr-progress-label" class="font-semibold text-amber-300">Analyse du PDF en cours...</span>
         </div>
         <div class="flex items-center gap-3">
           <div class="w-48 sm:w-64 h-2 bg-slate-800 rounded-full overflow-hidden">
@@ -153,15 +158,15 @@
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 space-y-3.5">
 
     <!-- Barre de contrôle : zoom, intervalle & options -->
-    <section class="bg-white rounded-xl p-3 border border-slate-200 shadow-2xs flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 no-print">
+    <section class="bg-white rounded-xl p-3 border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 no-print">
       <div class="flex flex-wrap items-center gap-2">
         <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Profondeur :</span>
         <div class="flex items-center gap-1">
           <span class="text-xs text-slate-500">De</span>
-          <input id="input-from" type="number" min="0" max="2000" step="1" value="0"
+          <input id="input-from" type="number" min="0" max="3000" step="0.5" value="0"
             class="w-20 px-2 py-1 text-xs font-mono-num border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-500 outline-none" />
           <span class="text-xs text-slate-500">à</span>
-          <input id="input-to" type="number" min="1" max="2000" step="1" value="301"
+          <input id="input-to" type="number" min="1" max="3000" step="0.5" value="301"
             class="w-20 px-2 py-1 text-xs font-mono-num border border-slate-300 rounded-md focus:ring-2 focus:ring-amber-500 outline-none" />
           <span class="text-xs text-slate-500">m</span>
         </div>
@@ -175,7 +180,7 @@
       <div class="flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg border border-slate-200">
           <span class="text-xs font-semibold text-slate-500 px-1.5">Zoom V :</span>
-          <button data-zoom="fit" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded bg-white text-slate-900 shadow-2xs cursor-pointer">Page entière</button>
+          <button data-zoom="fit" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded bg-white text-slate-900 shadow-sm cursor-pointer">Page entière</button>
           <button data-zoom="3" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded text-slate-600 hover:text-slate-900 cursor-pointer">1x</button>
           <button data-zoom="6" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded text-slate-600 hover:text-slate-900 cursor-pointer">2x</button>
           <button data-zoom="14" class="zoom-btn px-2.5 py-1 text-xs font-semibold rounded text-slate-600 hover:text-slate-900 cursor-pointer">4x</button>
@@ -222,7 +227,7 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs space-y-2.5">
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm space-y-2.5">
           <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Synthèse du sondage</h3>
           <div class="grid grid-cols-2 gap-2">
             <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
@@ -240,9 +245,12 @@
           <div id="stat-mode" class="text-[11px] text-slate-500">
             Source : Données certifiées EMI0113
           </div>
+          <button id="btn-force-ocr" type="button" class="hidden w-full mt-1 py-1.5 px-3 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs border border-amber-300 transition cursor-pointer">
+            🔄 Relancer avec OCR Visuel
+          </button>
         </div>
 
-        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-2xs">
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
           <div class="flex items-center justify-between mb-2.5">
             <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Lithologies actives</h3>
             <span class="text-[10px] text-slate-400">Clic = couleur</span>
@@ -252,20 +260,20 @@
 
         <div id="mini-dropzone"
           class="bg-amber-50/70 hover:bg-amber-50 border-2 border-dashed border-amber-300 rounded-xl p-3.5 text-center cursor-pointer transition">
-          <div class="text-xs font-bold text-amber-900">Glisser un autre PDF ici</div>
-          <div class="text-[11px] text-amber-700 mt-0.5">Détection auto Texte ou OCR Image</div>
+          <div class="text-xs font-bold text-amber-900">Glisser un PDF de log ici</div>
+          <div class="text-[11px] text-amber-700 mt-0.5">Strip-Log, Tableau ou Scan OCR</div>
         </div>
       </aside>
     </div>
   </main>
 
   <!-- Modale Diagnostic -->
-  <div id="diag-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4 z-50 no-print">
+  <div id="diag-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[86vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div>
           <h3 class="text-base font-extrabold text-slate-900">Diagnostic &amp; Données — <span id="diag-hole" class="text-amber-600 font-mono-num">EMI0113</span></h3>
-          <p class="text-xs text-slate-500">Détail de l'extraction et des passes géotechniques.</p>
+          <p class="text-xs text-slate-500">Vérifiez les passes extraites et les colonnes détectées sur le PDF.</p>
         </div>
         <button id="btn-close-diag" type="button" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 font-bold cursor-pointer">✕</button>
       </div>
@@ -316,32 +324,64 @@
       pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
 
-    // Référentiel strict des Stratigraphies autorisées : ND, SIO, COL, BVR
+    // Référentiels Géologiques & Géotechniques
     const ALLOWED_STRATS = new Set(['ND', 'SIO', 'COL', 'BVR']);
+    const KNOWN_DIAMS    = new Set(['PQ', 'HQ', 'NQ', 'BQ', 'PQ3', 'HQ3', 'NQ3', 'BQ3']);
+    const KNOWN_METHODS  = new Set(['CORE', 'RC', 'DESTRUCTIVE', 'DIAMOND', 'DD']);
 
-    // Référentiel strict des Lithologies autorisées : TIP, MS, WMG, TMG, BMFG, UG, BFS, BQZ, VQZ
     const LITHO_STYLES = {
-      TIP:  { name: 'Tipped material',           color: '#475569', pattern: 'solid',    isVein: false },
-      MS:   { name: 'Micaschist',                color: '#7c5332', pattern: 'foliated', isVein: false },
-      WMG:  { name: 'White mica granite',         color: '#f5e678', pattern: 'speckled', isVein: false },
-      TMG:  { name: 'Two micas granite',         color: '#eab308', pattern: 'speckled', isVein: false },
+      TIP:  { name: 'Tipped material',                color: '#475569', pattern: 'solid',    isVein: false },
+      MS:   { name: 'Micaschist',                     color: '#7c5332', pattern: 'foliated', isVein: false },
+      WMG:  { name: 'White mica granite',             color: '#f5e678', pattern: 'speckled', isVein: false },
+      TMG:  { name: 'Two micas granite',              color: '#eab308', pattern: 'speckled', isVein: false },
       BMFG: { name: 'Black mica feldspathic granite', color: '#a16207', pattern: 'speckled', isVein: false },
-      UG:   { name: 'Undifferentiated granite',  color: '#fb923c', pattern: 'cross',    isVein: true  },
-      BFS:  { name: 'Breccia iron silica',       color: '#cbd5e1', pattern: 'vein',     isVein: true  },
-      BQZ:  { name: 'Breccia quartz',            color: '#e2e8f0', pattern: 'vein',     isVein: true  },
-      VQZ:  { name: 'Vein quartz',               color: '#ffffff', pattern: 'vein',     isVein: true  }
+      UG:   { name: 'Undifferentiated granite',       color: '#fb923c', pattern: 'cross',    isVein: true  },
+      BFS:  { name: 'Breccia iron silica',            color: '#cbd5e1', pattern: 'vein',     isVein: true  },
+      BQZ:  { name: 'Breccia quartz',                 color: '#e2e8f0', pattern: 'vein',     isVein: true  },
+      VQZ:  { name: 'Vein quartz',                    color: '#ffffff', pattern: 'vein',     isVein: true  }
     };
     const ALLOWED_LITHOS = new Set(Object.keys(LITHO_STYLES));
+
+    // Palette auto pour d'éventuels nouveaux codes lithologiques hors liste initiale
+    const EXTRA_PALETTE = ['#93c5fd', '#fda4af', '#c4b5fd', '#6ee7b7', '#fdba74', '#d8b4fe'];
+    let extraColorIdx = 0;
 
     let customLogoDataUrl = '';
     try {
       customLogoDataUrl = localStorage.getItem('imerys_custom_logo_url') || '';
     } catch (_) {}
 
+    let lastUploadedFile = null;
+    let ocrCancelRequested = false;
+
+    // Échappement XML strict pour éviter tout crash lors de la conversion SVG -> PNG
+    function escXml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function registerDynamicLitho(code) {
+      const c = (code || '').trim().toUpperCase();
+      if (!c) return 'WMG';
+      if (!LITHO_STYLES[c]) {
+        LITHO_STYLES[c] = {
+          name: `Lithologie ${c}`,
+          color: EXTRA_PALETTE[extraColorIdx++ % EXTRA_PALETTE.length],
+          pattern: 'speckled',
+          isVein: false
+        };
+      }
+      return c;
+    }
+
     function getLithoInfo(code) {
       const c = (code || 'WMG').trim().toUpperCase();
       if (!LITHO_STYLES[c]) {
-        return { code: 'WMG', ...LITHO_STYLES.WMG };
+        registerDynamicLitho(c);
       }
       return { code: c, ...LITHO_STYLES[c] };
     }
@@ -357,6 +397,9 @@
       return               { color: '#15803d', label: '90–100% (Excellent)',  short: '90-100%' };
     }
 
+    // =========================================================================
+    // JEUX DE DONNÉES D'EXEMPLE PRÉCHARGÉS
+    // =========================================================================
     function getPresetEMI0113() {
       const lithology = [
         { from: 0.0,   to: 147.2, code: 'WMG', strati: 'BVR' },
@@ -413,14 +456,14 @@
           exportDate: '12/07/2026',
           pageCount: 23,
           maxDepth: 301.0,
-          modeLabel: 'Données certifiées EMI0113 (23 pages)'
+          modeLabel: 'Exemple préchargé EMI0113'
         },
         lithology,
         stratigraphy,
         diameters,
         methods,
         runs: rawPasses.map(([from, to, rqd, tcr, diam]) => ({ from, to, rqd, tcr, diam })),
-        diagLog: 'Sondage EMI0113 chargé (0.0 – 301.0 m | Passes PQ sans RQD de 0 à 17.5 m | Zone faillée BFS 147.2–148.0 m).'
+        diagLog: 'Exemple EMI0113 chargé (0.0 – 301.0 m).'
       };
     }
 
@@ -432,12 +475,8 @@
         { from: 74.8,  to: 501.0, code: 'WMG', strati: 'BVR' }
       ];
       const stratigraphy = lithology.map(l => ({ from: l.from, to: l.to, code: l.strati }));
-      const diameters = [
-        { from: 0.0,  to: 9.5,   diam: 'PQ' },
-        { from: 9.5,  to: 501.0, diam: 'HQ' }
-      ];
+      const diameters = [{ from: 0.0, to: 9.5, diam: 'PQ' }, { from: 9.5, to: 501.0, diam: 'HQ' }];
       const methods = [{ from: 0.0, to: 501.0, method: 'Core' }];
-
       const rawPasses = [
         [0.0, 2.5, null, 296, 'PQ'], [2.5, 6.0, null, 250, 'PQ'], [6.0, 9.5, 24, 400, 'PQ'],
         [9.5, 14.5, 100, 260, 'HQ'], [14.5, 19.5, 100, 592, 'HQ'], [19.5, 23.5, 100, 502, 'HQ'],
@@ -476,23 +515,11 @@
         [478.5, 483.6, 100, 506, 'HQ'], [483.6, 488.6, 99, 504, 'HQ'], [488.6, 493.6, 100, 495, 'HQ'],
         [493.6, 498.7, 100, 510, 'HQ'], [498.7, 501.0, 100, 196, 'HQ']
       ];
-
       return {
-        meta: {
-          project: 'Beauvoir',
-          activity: 'BVR Drilling NEW',
-          holeId: 'EMI0112',
-          exportDate: '12/07/2026',
-          pageCount: 38,
-          maxDepth: 501.0,
-          modeLabel: 'Données certifiées EMI0112 (38 pages)'
-        },
-        lithology,
-        stratigraphy,
-        diameters,
-        methods,
+        meta: { project: 'Beauvoir', activity: 'BVR Drilling NEW', holeId: 'EMI0112', exportDate: '12/07/2026', pageCount: 38, maxDepth: 501.0, modeLabel: 'Exemple préchargé EMI0112' },
+        lithology, stratigraphy, diameters, methods,
         runs: rawPasses.map(([from, to, rqd, tcr, diam]) => ({ from, to, rqd, tcr, diam })),
-        diagLog: 'Sondage EMI0112 chargé (0.0 – 501.0 m | PQ 0–9.5 m, HQ 9.5–501 m | Veine BQZ à 74.0 m).'
+        diagLog: 'Exemple EMI0112 chargé (0.0 – 501.0 m).'
       };
     }
 
@@ -556,10 +583,10 @@
         [485.5, 489.2, 100, 297, 'HQ'], [489.2, 494.8, 98, 497, 'HQ'], [494.8, 498.8, 99, 497, 'HQ'], [498.8, 501.0, 100, 217, 'HQ']
       ];
       return {
-        meta: { project: 'Beauvoir', activity: 'BVR Drilling NEW', holeId: 'EMI0106', exportDate: '12/07/2026', pageCount: 38, maxDepth: 501.0, modeLabel: 'Données certifiées EMI0106 (38 pages)' },
+        meta: { project: 'Beauvoir', activity: 'BVR Drilling NEW', holeId: 'EMI0106', exportDate: '12/07/2026', pageCount: 38, maxDepth: 501.0, modeLabel: 'Exemple préchargé EMI0106' },
         lithology, stratigraphy, diameters, methods,
         runs: rawPasses.map(([from, to, rqd, tcr, diam]) => ({ from, to, rqd, tcr, diam })),
-        diagLog: 'Sondage EMI0106 chargé (0.0 – 501.0 m).'
+        diagLog: 'Exemple EMI0106 chargé (0.0 – 501.0 m).'
       };
     }
 
@@ -602,36 +629,60 @@
         runs.push({ from: d, to: Math.min(322, d + 3.5), rqd: val, tcr: 300, diam: 'HQ' });
       }
       return {
-        meta: { project: 'Beauvoir', activity: 'BVR Drilling NEW', holeId: 'EMI0105', exportDate: '12/07/2026', pageCount: 16, maxDepth: 322.0, modeLabel: 'Données certifiées EMI0105 (16 pages)' },
+        meta: { project: 'Beauvoir', activity: 'BVR Drilling NEW', holeId: 'EMI0105', exportDate: '12/07/2026', pageCount: 16, maxDepth: 322.0, modeLabel: 'Exemple préchargé EMI0105' },
         lithology, stratigraphy, diameters, methods, runs,
-        diagLog: 'Sondage EMI0105 chargé (0.0 – 322.0 m).'
+        diagLog: 'Exemple EMI0105 chargé (0.0 – 322.0 m).'
       };
     }
 
-    let ocrCancelRequested = false;
+    // =========================================================================
+    // MOTEUR UNIVERSEL DE PARSING PDF (TEXTE + OCR + TABULAIRE + STRIP-LOG)
+    // =========================================================================
 
+    // Nettoyage intelligent des confusions OCR fréquentes sur codes géologiques et nombres
     function cleanOcrToken(raw) {
       let s = (raw || '').trim().replace(/[|()[\]{}]/g, '').trim();
       if (!s) return '';
-      if (/^P[O0]$/i.test(s)) return 'PQ';
-      if (/^H[O0]$/i.test(s)) return 'HQ';
+      if (/^P[O0]3?$/i.test(s)) return s.length === 3 ? 'PQ3' : 'PQ';
+      if (/^H[O0]3?$/i.test(s)) return s.length === 3 ? 'HQ3' : 'HQ';
+      if (/^N[O0]3?$/i.test(s)) return s.length === 3 ? 'NQ3' : 'NQ';
+      if (/^B[O0]3?$/i.test(s)) return s.length === 3 ? 'BQ3' : 'BQ';
       if (/^V[O0]Z$/i.test(s)) return 'VQZ';
       if (/^B[O0]Z$/i.test(s)) return 'BQZ';
-      if (/^Q1$/i.test(s)) return '91';
       if (/^W[MN][E0CG6]$/i.test(s)) return 'WMG';
       if (/^T[MN][E0CG6]$/i.test(s)) return 'TMG';
       if (/^BF[5S]?$/i.test(s) || /^8FS$/i.test(s)) return 'BFS';
+      if (/^8VR$/i.test(s)) return 'BVR';
+      if (/^[5S][I1][O0]$/i.test(s)) return 'SIO';
+      if (/^C[O0]RE$/i.test(s)) return 'CORE';
       return s;
     }
 
+    // Extraction universelle des nombres (supporte entiers, décimales virgule/point, unités m / % / cm et tirets d'échelle)
+    function parseNumericValue(str) {
+      if (!str) return null;
+      let clean = String(str).trim()
+        .replace(/^[-–—]+|[-–—]+$/g, '')
+        .replace(/\s*(m|cm|mm|%)$/i, '')
+        .replace(',', '.')
+        .trim();
+      if (!/^\d{1,4}(\.\d{1,3})?$/.test(clean)) return null;
+      const val = parseFloat(clean);
+      return Number.isFinite(val) ? val : null;
+    }
+
+    // Fusionne les fragments d'un même mot ou nombre (ex: "147" + "." + "2") sans coller deux colonnes distinctes
     function mergeHorizontalFragments(rawFragments) {
       if (!rawFragments.length) return [];
-      const sorted = [...rawFragments].sort((a, b) => (Math.abs(a.ny - b.ny) < 0.0055 ? a.nx0 - b.nx0 : a.ny - b.ny));
+      const sorted = [...rawFragments].sort((a, b) => (Math.abs(a.ny - b.ny) < 0.0045 ? a.nx0 - b.nx0 : a.ny - b.ny));
       const merged = [];
       for (const frag of sorted) {
         const last = merged[merged.length - 1];
-        if (last && Math.abs(frag.ny - last.ny) < 0.0055 && (frag.nx0 - last.nx1) < 0.014 && (frag.nx0 - last.nx1) >= -0.005) {
-          const needSpace = (frag.nx0 - last.nx1) > 0.0045;
+        const sameLine = last && Math.abs(frag.ny - last.ny) < 0.0045;
+        const gap = last ? (frag.nx0 - last.nx1) : 999;
+        // Seuil serré (0.008) pour recoller les lettres d'un mot mais ne pas fusionner deux colonnes voisines
+        if (sameLine && gap < 0.008 && gap >= -0.006) {
+          const needSpace = gap > 0.0035 && !/[.,]$/.test(last.raw) && !/^[.,]/.test(frag.raw);
           last.raw += (needSpace ? ' ' : '') + frag.raw;
           last.nx1 = Math.max(last.nx1, frag.nx1);
           last.nx = (last.nx0 + last.nx1) / 2;
@@ -639,71 +690,310 @@
           merged.push({ ...frag, nx: (frag.nx0 + frag.nx1) / 2 });
         }
       }
+
       const tokens = [];
       for (const m of merged) {
-        const parts = m.raw.trim().split(/\s{2,}/);
+        // Découpe si un bloc PDF contient plusieurs colonnes séparées par des espaces
+        const parts = m.raw.trim().split(/\s+/);
         if (parts.length === 1) {
           const str = cleanOcrToken(m.raw);
           if (str) tokens.push({ raw: m.raw.trim(), str, nx: m.nx, ny: m.ny });
         } else {
-          const spanW = Math.max(0.02, m.nx1 - m.nx0);
+          const spanW = Math.max(0.015, m.nx1 - m.nx0);
           parts.forEach((p, idx) => {
             const str = cleanOcrToken(p);
-            if (str) tokens.push({ raw: p.trim(), str, nx: m.nx0 + ((idx + 0.5) / parts.length) * spanW, ny: m.ny });
+            if (str) {
+              tokens.push({
+                raw: p.trim(),
+                str,
+                nx: m.nx0 + ((idx + 0.5) / parts.length) * spanW,
+                ny: m.ny
+              });
+            }
           });
         }
       }
       return tokens;
     }
 
-    function buildDatasetFromNormalizedPages(pagesTokens, fileMeta, modeUsed) {
-      const KNOWN_DIAMS = new Set(['PQ', 'HQ', 'NQ', 'BQ']);
-      const KNOWN_METHODS = new Set(['CORE', 'RC', 'DESTRUCTIVE']);
-      const HEADER_IGNORE = /^(Project|Activity|Drill|hole|Exported|Geotech|Drilling|Lithology|Litho|Stratigraphy|Strat|Method|Diameter|TCR|RQD|cm|pct|Depth|NEW)$/i;
-
-      let meta = {
-        project: fileMeta.project || 'Beauvoir',
-        activity: fileMeta.activity || 'BVR Drilling NEW',
-        holeId: fileMeta.holeId || 'Sondage',
+    // Extraction des métadonnées d'en-tête quel que soit le format du log
+    function extractHeaderMetadata(pagesTokens, fileMeta) {
+      const meta = {
+        project: fileMeta.project || 'Projet',
+        activity: fileMeta.activity || 'Forage Géotechnique',
+        holeId: fileMeta.holeId || 'SONDAGE',
         exportDate: fileMeta.exportDate || '',
         pageCount: pagesTokens.length,
         maxDepth: 10,
-        modeLabel: modeUsed
+        modeLabel: ''
       };
 
-      const depthNxs = [], lithoNxs = [], stratNxs = [], methodNxs = [], diamNxs = [], rightNumNxs = [];
+      // Parcours des 2 premières pages pour trouver les métadonnées
+      const samplePages = pagesTokens.slice(0, 2);
+      samplePages.forEach((pTokens) => {
+        const topTokens = pTokens.filter(t => t.ny < 0.16);
+        const lineJoin = topTokens.map(t => t.raw).join(' ');
 
-      pagesTokens.forEach((pTokens) => {
-        const lineJoin = pTokens.map(t => t.raw).join(' ');
-        const mProj = lineJoin.match(/Project:\s*([A-Za-z0-9_-]+)/i);
-        const mAct  = lineJoin.match(/Activity:\s*([^\n]+?)(?=\s+Drill|\s+Exported|$)/i);
-        const mHole = lineJoin.match(/Drill\s*hole:\s*([A-Za-z0-9_-]+)/i);
-        const mDate = lineJoin.match(/Exported\s*on:\s*([0-9/.-]+)/i);
+        const mProj = lineJoin.match(/(?:Project|Projet|Site)\s*[:=-]\s*([A-Za-z0-9À-ÿ_ -]{2,28}?)(?=\s+(?:Activity|Activit|Drill|Hole|Sondage|Export|Date)|$)/i);
+        const mAct  = lineJoin.match(/(?:Activity|Activit[ée]|Campaign|Campagne)\s*[:=-]\s*([A-Za-z0-9À-ÿ_ -]{2,32}?)(?=\s+(?:Drill|Hole|Sondage|Export|Date)|$)/i);
+        const mHole = lineJoin.match(/(?:Drill\s*hole|Hole\s*ID|Borehole|Sondage|Forage)\s*[:=-]\s*([A-Za-z0-9_-]{2,20})/i);
+        const mDate = lineJoin.match(/(?:Exported\s*on|Export|Date)\s*[:=-]?\s*(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/i);
+
         if (mProj) meta.project = mProj[1].trim();
-        if (mAct && mAct[1].length < 32) meta.activity = mAct[1].trim();
+        if (mAct)  meta.activity = mAct[1].trim();
         if (mHole) meta.holeId = mHole[1].trim().replace(/^EM1/, 'EMI');
         if (mDate) meta.exportDate = mDate[1].trim();
 
-        const slashLine = pTokens.find(t => t.ny < 0.09 && t.raw.includes('/'));
-        if (slashLine) {
-          const sp = slashLine.raw.split('/').map(s => s.trim()).filter(Boolean);
-          if (sp.length >= 3) {
-            meta.project = sp[0];
-            meta.activity = sp[1];
-            meta.holeId = sp[2].replace(/^EM1/, 'EMI');
+        // Format "Projet / Activité / HoleID" en haut de page
+        const topLines = groupTokensIntoRows(topTokens, 0.008);
+        for (const row of topLines) {
+          const txt = row.map(t => t.raw).join(' ');
+          if (txt.includes('/')) {
+            const sp = txt.split('/').map(s => s.trim()).filter(Boolean);
+            if (sp.length >= 3 && sp[2].length <= 20 && !/^\d+$/.test(sp[0])) {
+              meta.project = sp[0];
+              meta.activity = sp[1];
+              meta.holeId = sp[2].split(/\s+/)[0].replace(/^EM1/, 'EMI');
+              break;
+            }
           }
         }
+      });
 
+      return meta;
+    }
+
+    function groupTokensIntoRows(tokens, nyTolerance = 0.007) {
+      if (!tokens.length) return [];
+      const sorted = [...tokens].sort((a, b) => a.ny - b.ny);
+      const rows = [];
+      let currentRow = [sorted[0]];
+      let currentNy = sorted[0].ny;
+
+      for (let i = 1; i < sorted.length; i++) {
+        const t = sorted[i];
+        if (Math.abs(t.ny - currentNy) <= nyTolerance) {
+          currentRow.push(t);
+          currentNy = (currentNy * (currentRow.length - 1) + t.ny) / currentRow.length;
+        } else {
+          currentRow.sort((a, b) => a.nx - b.nx);
+          rows.push(currentRow);
+          currentRow = [t];
+          currentNy = t.ny;
+        }
+      }
+      currentRow.sort((a, b) => a.nx - b.nx);
+      rows.push(currentRow);
+      return rows;
+    }
+
+    // =========================================================================
+    // MODE 1 : EXTRACTION TABULAIRE (PDF avec colonnes From / To / De / À)
+    // =========================================================================
+    function tryParseTabularPages(pagesTokens) {
+      const lithoSegments = [];
+      const stratSegments = [];
+      const diamSegments  = [];
+      const methSegments  = [];
+      const tabularRuns   = [];
+      let maxD = 0;
+
+      pagesTokens.forEach((pTokens) => {
+        // Détection des positions X des en-têtes si présents sur la page
+        let colHdr = { rqd: null, tcr: null };
+        pTokens.filter(t => t.ny < 0.25).forEach(t => {
+          const u = t.str.toUpperCase();
+          if (u === 'RQD' || u.startsWith('RQD')) colHdr.rqd = t.nx;
+          if (u === 'TCR' || u === 'REC' || u.startsWith('TCR')) colHdr.tcr = t.nx;
+        });
+
+        const rows = groupTokensIntoRows(pTokens.filter(t => t.ny >= 0.05 && t.ny <= 0.96), 0.0065);
+        for (const row of rows) {
+          if (row.length < 3) continue;
+
+          // Cherche deux nombres croissants en début de ligne : From -> To
+          const n0 = parseNumericValue(row[0].str);
+          const n1 = parseNumericValue(row[1].str);
+          if (n0 === null || n1 === null) continue;
+          if (n0 < 0 || n1 <= n0 || (n1 - n0) > 250 || n1 > 3000) continue;
+          if (row[1].nx > 0.45) continue; // From et To doivent être dans la moitié gauche
+
+          const from = Number(n0.toFixed(2));
+          const to   = Number(n1.toFixed(2));
+          let rowLitho = null, rowStrat = null, rowDiam = null, rowMeth = null;
+          const numericTail = [];
+
+          for (let k = 2; k < row.length; k++) {
+            const tok = row[k];
+            const up = tok.str.toUpperCase();
+            const num = parseNumericValue(tok.str);
+
+            if (ALLOWED_LITHOS.has(up)) {
+              rowLitho = up;
+            } else if (ALLOWED_STRATS.has(up)) {
+              rowStrat = up;
+            } else if (KNOWN_DIAMS.has(up)) {
+              rowDiam = up.replace(/3$/, '');
+            } else if (KNOWN_METHODS.has(up)) {
+              rowMeth = up === 'RC' ? 'RC' : 'Core';
+            } else if (num !== null) {
+              numericTail.push({ val: num, nx: tok.nx, hasPct: tok.raw.includes('%') });
+            }
+          }
+
+          const hasGeoInfo = rowLitho || rowStrat || rowDiam || rowMeth || numericTail.length >= 1;
+          if (!hasGeoInfo) continue;
+
+          if (to > maxD) maxD = to;
+          if (rowLitho) lithoSegments.push({ from, to, code: rowLitho });
+          if (rowStrat) stratSegments.push({ from, to, code: rowStrat });
+          if (rowDiam)  diamSegments.push({ from, to, diam: rowDiam });
+          if (rowMeth)  methSegments.push({ from, to, method: rowMeth });
+
+          if (numericTail.length > 0 || rowDiam) {
+            let rqd = null, tcr = null;
+            if (colHdr.rqd !== null && colHdr.tcr !== null) {
+              numericTail.forEach(nt => {
+                if (Math.abs(nt.nx - colHdr.rqd) < Math.abs(nt.nx - colHdr.tcr)) {
+                  if (nt.val <= 105) rqd = Math.min(100, nt.val);
+                } else {
+                  tcr = nt.val;
+                }
+              });
+            } else if (numericTail.length >= 2) {
+              // Heuristique standard : TCR (cm, souvent > 100) et RQD (%, 0-100)
+              const a = numericTail[numericTail.length - 2];
+              const b = numericTail[numericTail.length - 1];
+              if (b.hasPct || (a.val > 100 && b.val <= 100)) {
+                tcr = a.val; rqd = b.val;
+              } else if (a.hasPct || (b.val > 100 && a.val <= 100)) {
+                rqd = a.val; tcr = b.val;
+              } else {
+                tcr = a.val; rqd = b.val <= 100 ? b.val : null;
+              }
+            } else if (numericTail.length === 1) {
+              const only = numericTail[0];
+              if (only.hasPct || only.val <= 100) rqd = only.val;
+              else tcr = only.val;
+            }
+            tabularRuns.push({ from, to, rqd, tcr, diam: rowDiam || 'HQ' });
+          }
+        }
+      });
+
+      // On valide le mode tabulaire si suffisamment d'intervalles structurés ont été trouvés
+      if (tabularRuns.length >= 5 || lithoSegments.length >= 3) {
+        return {
+          isTabular: true,
+          maxDepth: maxD,
+          lithoSegments,
+          stratSegments,
+          diamSegments,
+          methSegments,
+          tabularRuns
+        };
+      }
+      return { isTabular: false };
+    }
+
+    function compressAdjacentIntervals(segments, key, maxDepth, fallbackVal) {
+      if (!segments.length) return [{ from: 0, to: maxDepth, [key]: fallbackVal }];
+      const sorted = [...segments].sort((a, b) => a.from - b.from);
+      const out = [];
+      for (const seg of sorted) {
+        const last = out[out.length - 1];
+        if (!last) {
+          if (seg.from > 0.5) out.push({ from: 0, to: seg.from, [key]: seg[key] });
+          out.push({ from: seg.from <= 0.5 ? 0 : seg.from, to: seg.to, [key]: seg[key] });
+        } else if (last[key] === seg[key] && Math.abs(seg.from - last.to) < 1.0) {
+          last.to = Math.max(last.to, seg.to);
+        } else {
+          const f = Math.max(last.to, seg.from);
+          if (seg.to > f) {
+            if (f > last.to) last.to = f; // bouche les micro-trous
+            out.push({ from: f, to: seg.to, [key]: seg[key] });
+          }
+        }
+      }
+      if (out.length && out[out.length - 1].to < maxDepth) {
+        out[out.length - 1].to = maxDepth;
+      }
+      return out;
+    }
+
+    // =========================================================================
+    // MODE 2 : EXTRACTION STRIP-LOG GRAPHIQUE + ASSEMBLAGE UNIVERSEL
+    // =========================================================================
+    function buildDatasetFromNormalizedPages(pagesTokens, fileMeta, modeUsed) {
+      const HEADER_IGNORE = /^(Project|Projet|Activity|Drill|hole|Exported|Geotech|Drilling|Lithology|Litho|Stratigraphy|Strat|Method|Diameter|Core|Diam|TCR|RQD|cm|pct|Depth|Profondeur|From|To|De|Page|NEW)$/i;
+
+      const meta = extractHeaderMetadata(pagesTokens, fileMeta);
+      meta.modeLabel = modeUsed;
+
+      // 1) Test prioritaire : est-ce un PDF tabulaire (colonnes From / To explicites) ?
+      const tabAttempt = tryParseTabularPages(pagesTokens);
+      if (tabAttempt.isTabular && tabAttempt.maxDepth >= 5) {
+        const finalMax = Number(Math.max(5, tabAttempt.maxDepth).toFixed(1));
+        meta.maxDepth = finalMax;
+        const lithology    = compressAdjacentIntervals(tabAttempt.lithoSegments, 'code', finalMax, 'WMG');
+        const stratigraphy = compressAdjacentIntervals(tabAttempt.stratSegments, 'code', finalMax, 'ND');
+        const diameters    = compressAdjacentIntervals(tabAttempt.diamSegments, 'diam', finalMax, 'HQ');
+        const methods      = compressAdjacentIntervals(tabAttempt.methSegments, 'method', finalMax, 'Core');
+
+        lithology.forEach(l => {
+          const mid = (l.from + l.to) / 2;
+          const st = stratigraphy.find(s => mid >= s.from && mid <= s.to);
+          l.strati = st ? st.code : 'ND';
+        });
+
+        const runs = tabAttempt.tabularRuns
+          .sort((a, b) => a.from - b.from)
+          .map(r => {
+            const mid = (r.from + r.to) / 2;
+            const d = diameters.find(dm => mid >= dm.from && mid <= dm.to)?.diam || r.diam || 'HQ';
+            return { ...r, diam: d };
+          });
+
+        return {
+          meta,
+          lithology,
+          stratigraphy,
+          diameters,
+          methods,
+          runs,
+          qualityScore: runs.length + lithology.length * 2,
+          diagLog: `[Mode Tabulaire From/To détecté]\nSource : ${modeUsed}\nPages : ${meta.pageCount} • Profondeur max : ${finalMax} m\nIntervalles litho : ${lithology.length} • Passes RQD/TCR : ${runs.length}`
+        };
+      }
+
+      // 2) Mode Strip-Log Graphique (échelle de profondeur verticale + colonnes dynamiques)
+      const colHeaders = { depth: [], litho: [], strat: [], method: [], diam: [], tcr: [], rqd: [] };
+      const depthNxs = [], lithoNxs = [], stratNxs = [], methodNxs = [], diamNxs = [], rightNumNxs = [];
+
+      pagesTokens.forEach((pTokens) => {
         pTokens.forEach(t => {
-          if (t.ny < 0.045 || t.ny > 0.965) return;
           const up = t.str.toUpperCase();
-          const numClean = up.replace(/-$/, '');
-          if (t.nx < 0.20 && /^\d{1,4}$/.test(numClean)) depthNxs.push(t.nx);
+
+          // Repérage des en-têtes de colonnes sur la partie haute de la page
+          if (t.ny < 0.22) {
+            if (/^(DEPTH|PROF|PROFONDEUR)$/i.test(up)) colHeaders.depth.push(t.nx);
+            if (/^(LITHOLOGY|LITHO|LITHOLOGIE)$/i.test(up)) colHeaders.litho.push(t.nx);
+            if (/^(STRATIGRAPHY|STRATI|STRAT)$/i.test(up)) colHeaders.strat.push(t.nx);
+            if (/^(METHOD|METHODE)$/i.test(up)) colHeaders.method.push(t.nx);
+            if (/^(DIAMETER|DIAM|DIAMETRE)$/i.test(up)) colHeaders.diam.push(t.nx);
+            if (/^(TCR|REC|RECOVERY)$/i.test(up)) colHeaders.tcr.push(t.nx);
+            if (/^RQD$/i.test(up)) colHeaders.rqd.push(t.nx);
+          }
+
+          if (t.ny < 0.045 || t.ny > 0.97) return;
+          const numVal = parseNumericValue(t.str);
+
+          if (t.nx < 0.24 && numVal !== null) depthNxs.push(t.nx);
           if (ALLOWED_LITHOS.has(up)) lithoNxs.push(t.nx);
           if (ALLOWED_STRATS.has(up)) stratNxs.push(t.nx);
           if (KNOWN_METHODS.has(up)) methodNxs.push(t.nx);
           if (KNOWN_DIAMS.has(up)) diamNxs.push(t.nx);
-          if (t.nx > 0.48 && /^\d{1,4}$/.test(numClean)) rightNumNxs.push(t.nx);
+          if (t.nx > 0.42 && numVal !== null) rightNumNxs.push(t.nx);
         });
       });
 
@@ -713,49 +1003,58 @@
         return s[Math.floor(s.length / 2)];
       };
 
-      const nxDepth  = median(depthNxs, 0.08);
-      const nxLitho  = median(lithoNxs, 0.21);
-      const nxStrat  = median(stratNxs, 0.34);
-      const nxMethod = median(methodNxs, 0.48);
-      const nxDiam   = median(diamNxs, 0.62);
+      const nxDepth  = median(depthNxs,  median(colHeaders.depth,  0.08));
+      const nxLitho  = median(lithoNxs,  median(colHeaders.litho,  0.21));
+      const nxStrat  = median(stratNxs,  median(colHeaders.strat,  0.34));
+      const nxMethod = median(methodNxs, median(colHeaders.method, 0.48));
+      const nxDiam   = median(diamNxs,   median(colHeaders.diam,   0.60));
 
-      const sortedRight = rightNumNxs.filter(x => x > nxDiam + 0.04).sort((a, b) => a - b);
-      let nxTcr = 0.76, nxRqd = 0.89;
-      if (sortedRight.length >= 4) {
-        const minX = sortedRight[0];
-        const maxX = sortedRight[sortedRight.length - 1];
-        const midSplit = (minX + maxX) / 2;
-        const leftCluster = sortedRight.filter(x => x <= midSplit);
-        const rightCluster = sortedRight.filter(x => x > midSplit);
-        if (leftCluster.length && rightCluster.length && (median(rightCluster, maxX) - median(leftCluster, minX)) > 0.04) {
-          nxTcr = median(leftCluster, 0.76);
-          nxRqd = median(rightCluster, 0.89);
+      // Séparation dynamique TCR vs RQD (par en-tête ou clustering K-means 1D)
+      let nxTcr = median(colHeaders.tcr, null);
+      let nxRqd = median(colHeaders.rqd, null);
+
+      const sortedRight = rightNumNxs.filter(x => x > Math.min(0.45, nxDiam + 0.03)).sort((a, b) => a - b);
+      if ((nxTcr === null || nxRqd === null) && sortedRight.length >= 4) {
+        let c1 = sortedRight[Math.floor(sortedRight.length * 0.25)];
+        let c2 = sortedRight[Math.floor(sortedRight.length * 0.75)];
+        for (let iter = 0; iter < 6; iter++) {
+          const g1 = [], g2 = [];
+          sortedRight.forEach(x => (Math.abs(x - c1) <= Math.abs(x - c2) ? g1 : g2).push(x));
+          if (g1.length) c1 = g1.reduce((a, b) => a + b, 0) / g1.length;
+          if (g2.length) c2 = g2.reduce((a, b) => a + b, 0) / g2.length;
+        }
+        if (Math.abs(c2 - c1) > 0.035) {
+          if (nxTcr === null) nxTcr = Math.min(c1, c2);
+          if (nxRqd === null) nxRqd = Math.max(c1, c2);
+        } else if (nxRqd === null) {
+          // Une seule colonne numérique à droite -> c'est généralement le RQD
+          nxRqd = median(sortedRight, 0.85);
+          nxTcr = nxRqd - 0.12;
         }
       }
+      if (nxTcr === null) nxTcr = 0.75;
+      if (nxRqd === null) nxRqd = 0.88;
 
-      const lithoObs = [];
-      const stratObs = [];
-      const methodObs = [];
-      const diamObs = [];
-      const runRows = [];
-
+      const lithoObs = [], stratObs = [], methodObs = [], diamObs = [], runRows = [];
       let runningMaxDepth = 0;
-      let prevPageSpan = 16;
+      let prevPageSpan = 15;
+      let totalScaleTicksFound = 0;
 
       pagesTokens.forEach((pTokens, pIdx) => {
+        // Détection de l'axe vertical des profondeurs sur la page courante
         const candidates = [];
         pTokens.forEach(t => {
-          if (t.ny < 0.04 || t.ny > 0.965) return;
-          if (t.nx <= Math.max(0.18, nxDepth + 0.07)) {
-            const cleanD = t.str.replace(/^-|-$/g, '');
-            if (/^\d{1,4}$/.test(cleanD)) {
-              const val = parseInt(cleanD, 10);
-              if (val >= 0 && val <= 2500) candidates.push({ depth: val, ny: t.ny });
+          if (t.ny < 0.04 || t.ny > 0.975) return;
+          if (t.nx <= Math.max(0.22, nxDepth + 0.075)) {
+            const val = parseNumericValue(t.str);
+            if (val !== null && val >= 0 && val <= 3000) {
+              candidates.push({ depth: val, ny: t.ny, nx: t.nx });
             }
           }
         });
         candidates.sort((a, b) => a.ny - b.ny);
 
+        // Recherche de la plus longue chaîne strictement monotone (robuste aux bruits OCR et échelles variées)
         let bestChain = [];
         for (let i = 0; i < candidates.length; i++) {
           const chain = [candidates[i]];
@@ -764,118 +1063,183 @@
             const curr = candidates[j];
             const dDepth = curr.depth - prev.depth;
             const dNy = curr.ny - prev.ny;
-            if (dNy > 0.015 && dDepth > 0 && dDepth <= 45) {
+            if (dNy > 0.012 && dDepth > 0 && dDepth <= 200) {
               const localSlope = dDepth / dNy;
-              if (localSlope >= 4 && localSlope <= 80) chain.push(curr);
+              // Accepte des échelles de 2 m/page jusqu'à 500 m/page
+              if (localSlope >= 2 && localSlope <= 600) {
+                if (chain.length >= 2) {
+                  const baseSlope = (prev.depth - chain[0].depth) / (prev.ny - chain[0].ny);
+                  if (Math.abs(localSlope - baseSlope) / Math.max(1, baseSlope) > 0.25) continue;
+                }
+                chain.push(curr);
+              }
             }
           }
           if (chain.length > bestChain.length) bestChain = chain;
         }
 
-        let slope = prevPageSpan / 0.88;
-        let intercept = runningMaxDepth;
+        totalScaleTicksFound += bestChain.length;
+
+        // Régression linéaire Moindres Carrés sur les graduations de l'axe
+        let slope = prevPageSpan / 0.86;
+        let intercept = runningMaxDepth - slope * 0.08;
 
         if (bestChain.length >= 2) {
-          const first = bestChain[0];
-          const last = bestChain[bestChain.length - 1];
-          slope = (last.depth - first.depth) / (last.ny - first.ny);
-          intercept = first.depth - slope * first.ny;
-          prevPageSpan = Math.max(8, Math.min(45, slope * 0.88));
+          const n = bestChain.length;
+          let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+          bestChain.forEach(pt => {
+            sumX += pt.ny;
+            sumY += pt.depth;
+            sumXY += pt.ny * pt.depth;
+            sumXX += pt.ny * pt.ny;
+          });
+          const denom = n * sumXX - sumX * sumX;
+          if (denom > 1e-6) {
+            slope = (n * sumXY - sumX * sumY) / denom;
+            intercept = (sumY - slope * sumX) / n;
+          } else {
+            const first = bestChain[0], last = bestChain[n - 1];
+            slope = (last.depth - first.depth) / (last.ny - first.ny);
+            intercept = first.depth - slope * first.ny;
+          }
+          prevPageSpan = Math.max(3, Math.min(500, slope * 0.86));
         } else if (bestChain.length === 1) {
           intercept = bestChain[0].depth - slope * bestChain[0].ny;
         }
 
-        const nyToDepth = (ny) => Math.max(0, Number((slope * ny + intercept).toFixed(2)));
-        const pageEndDepth = nyToDepth(0.94);
-        if (pageEndDepth > runningMaxDepth) runningMaxDepth = pageEndDepth;
-        bestChain.forEach(c => { if (c.depth > runningMaxDepth) runningMaxDepth = c.depth; });
+        // Détermination des bornes Y réelles de la zone graphique sur la page
+        const minTickNy = bestChain.length ? Math.min(0.11, bestChain[0].ny) : (pIdx === 0 ? 0.09 : 0.05);
+        const maxTickNy = bestChain.length ? Math.max(0.92, bestChain[bestChain.length - 1].ny) : 0.95;
 
+        const nyToDepth = (ny) => Math.max(0, Number((slope * ny + intercept).toFixed(2)));
+
+        let maxContentNy = bestChain.length ? bestChain[bestChain.length - 1].ny : 0.1;
         const localDrillRows = [];
-        const minNyContent = pIdx === 0 ? 0.08 : 0.045;
 
         pTokens.forEach(t => {
-          if (t.ny < minNyContent || t.ny > 0.965) return;
-          if (t.nx <= Math.max(0.16, nxDepth + 0.055)) return;
-          if (t.raw.includes('/') && t.ny < 0.09) return;
-
-          const subParts = t.raw.trim().split(/\s+/);
-          if (subParts.length === 2) {
-            const p0 = cleanOcrToken(subParts[0]).toUpperCase();
-            const p1 = cleanOcrToken(subParts[1]).toUpperCase();
-            const d = nyToDepth(t.ny);
-            if (ALLOWED_LITHOS.has(p0) && ALLOWED_STRATS.has(p1)) {
-              lithoObs.push({ depth: d, code: p0 });
-              stratObs.push({ depth: d, code: p1 });
-              return;
-            }
-            if (KNOWN_METHODS.has(p0) && KNOWN_DIAMS.has(p1)) {
-              methodObs.push({ depth: d, method: 'Core' });
-              diamObs.push({ depth: d, diam: p1 });
-              return;
-            }
-          }
+          if (t.ny < minTickNy - 0.015 || t.ny > 0.97) return;
+          if (t.nx <= nxDepth + 0.045) return;
+          if (t.raw.includes('/') && t.ny < 0.10) return;
 
           const tokenClean = cleanOcrToken(t.str);
           if (!tokenClean || HEADER_IGNORE.test(tokenClean)) return;
           const up = tokenClean.toUpperCase();
+
+          // Ignore les repères de grille RQD (0, 25, 50, 75, 90, 100) alignés tout en haut sous l'en-tête
+          if (t.ny < 0.14 && /^(0|25|50|75|90|100)$/.test(up)) return;
+
           const d = nyToDepth(t.ny);
 
-          if (ALLOWED_LITHOS.has(up) && Math.abs(t.nx - nxLitho) < 0.14) {
+          if (ALLOWED_LITHOS.has(up) && Math.abs(t.nx - nxLitho) < 0.16) {
             lithoObs.push({ depth: d, code: up });
-          } else if (ALLOWED_STRATS.has(up) && Math.abs(t.nx - nxStrat) < 0.14) {
+            if (t.ny > maxContentNy) maxContentNy = t.ny;
+          } else if (ALLOWED_STRATS.has(up) && Math.abs(t.nx - nxStrat) < 0.16) {
             stratObs.push({ depth: d, code: up });
-          } else if (KNOWN_METHODS.has(up) && Math.abs(t.nx - nxMethod) < 0.15) {
-            methodObs.push({ depth: d, method: tokenClean === 'RC' ? 'RC' : 'Core' });
-          } else if (KNOWN_DIAMS.has(up) && Math.abs(t.nx - nxDiam) < 0.15) {
-            diamObs.push({ depth: d, diam: up });
-          } else if (/^\d{1,4}$/.test(up) && t.nx > nxDiam + 0.04) {
-            const val = parseInt(up, 10);
-            let row = localDrillRows.find(r => Math.abs(r.ny - t.ny) < 0.012);
-            if (!row) {
-              row = { ny: t.ny, depth: d, tcr: null, rqd: null };
-              localDrillRows.push(row);
-            }
-            if (Math.abs(t.nx - nxRqd) < Math.abs(t.nx - nxTcr)) {
-              row.rqd = val > 105 ? 100 : val;
-            } else {
-              row.tcr = val;
+            if (t.ny > maxContentNy) maxContentNy = t.ny;
+          } else if (KNOWN_METHODS.has(up) && Math.abs(t.nx - nxMethod) < 0.16) {
+            methodObs.push({ depth: d, method: up === 'RC' ? 'RC' : 'Core' });
+            if (t.ny > maxContentNy) maxContentNy = t.ny;
+          } else if (KNOWN_DIAMS.has(up) && Math.abs(t.nx - nxDiam) < 0.16) {
+            diamObs.push({ depth: d, diam: up.replace(/3$/, '') });
+            if (t.ny > maxContentNy) maxContentNy = t.ny;
+          } else if (/^[A-Z]{2,5}$/.test(up) && Math.abs(t.nx - nxLitho) < 0.055 && t.ny > 0.13) {
+            // Supporte automatiquement un nouveau code lithologique inconnu placé pile dans la colonne Lithology
+            registerDynamicLitho(up);
+            lithoObs.push({ depth: d, code: up });
+            if (t.ny > maxContentNy) maxContentNy = t.ny;
+          } else {
+            const numVal = parseNumericValue(t.str);
+            if (numVal !== null && t.nx > Math.min(nxDiam + 0.03, nxTcr - 0.06)) {
+              if (t.ny > maxContentNy) maxContentNy = t.ny;
+              let row = localDrillRows.find(r => Math.abs(r.ny - t.ny) < 0.011);
+              if (!row) {
+                row = { ny: t.ny, depth: d, tcr: null, rqd: null };
+                localDrillRows.push(row);
+              }
+              const hasPct = t.raw.includes('%');
+              const distRqd = Math.abs(t.nx - nxRqd);
+              const distTcr = Math.abs(t.nx - nxTcr);
+
+              if (hasPct || (numVal <= 100 && distRqd <= distTcr)) {
+                row.rqd = Math.round(Math.min(100, Math.max(0, numVal)));
+              } else if (numVal > 100 && distRqd < distTcr && row.tcr === null) {
+                row.tcr = Math.round(numVal);
+              } else {
+                row.tcr = Math.round(numVal);
+              }
             }
           }
         });
+
+        const pageMaxD = nyToDepth(Math.min(maxTickNy, Math.max(maxContentNy + 0.015, bestChain.length ? bestChain[bestChain.length - 1].ny : 0.5)));
+        if (pageMaxD > runningMaxDepth) runningMaxDepth = pageMaxD;
+        bestChain.forEach(c => { if (c.depth > runningMaxDepth) runningMaxDepth = c.depth; });
 
         localDrillRows.sort((a, b) => a.ny - b.ny);
         localDrillRows.forEach(r => runRows.push(r));
       });
 
-      const finalMaxDepth = Math.max(10, Math.round(runningMaxDepth));
+      const finalMaxDepth = Math.max(5, Number(runningMaxDepth.toFixed(1)));
       meta.maxDepth = finalMaxDepth;
 
-      function toIntervals(obsList, prop, fallbackValue) {
+      // Conversion des observations ponctuelles (placées au centre de leur boîte) en intervalles continus
+      // Préserve fidèlement les veines fines (VQZ, BQZ, BFS, UG)
+      function observationsToIntervals(obsList, prop, fallbackValue, checkVein = false) {
         if (!obsList.length) return [{ from: 0, to: finalMaxDepth, [prop]: fallbackValue }];
         const sorted = [...obsList].sort((a, b) => a.depth - b.depth);
-        const merged = [];
-        sorted.forEach(item => {
-          const val = item[prop];
-          if (!merged.length) {
-            merged.push({ depth: 0, [prop]: val });
-          } else if (merged[merged.length - 1][prop] !== val) {
-            const clampedD = Math.max(0.2, Math.min(finalMaxDepth - 0.2, Number(item.depth.toFixed(1))));
-            if (clampedD > merged[merged.length - 1].depth) merged.push({ depth: clampedD, [prop]: val });
-          }
-        });
-        const out = [];
-        for (let i = 0; i < merged.length; i++) {
-          const f = merged[i].depth;
-          const t = i < merged.length - 1 ? merged[i + 1].depth : finalMaxDepth;
-          if (t > f) out.push({ from: f, to: t, [prop]: merged[i][prop] });
+
+        // Déduplication des étiquettes quasi-superposées
+        const clean = [];
+        for (const item of sorted) {
+          const prev = clean[clean.length - 1];
+          if (prev && prev[prop] === item[prop] && Math.abs(item.depth - prev.depth) < 0.6) continue;
+          clean.push(item);
         }
-        return out.length ? out : [{ from: 0, to: finalMaxDepth, [prop]: fallbackValue }];
+
+        if (clean.length === 1) {
+          return [{ from: 0, to: finalMaxDepth, [prop]: clean[0][prop] }];
+        }
+
+        const rawSegs = [];
+        for (let i = 0; i < clean.length; i++) {
+          const curr = clean[i];
+          const prev = clean[i - 1];
+          const next = clean[i + 1];
+          const isVein = checkVein && getLithoInfo(curr[prop]).isVein;
+
+          if (isVein) {
+            // Une veine encadrée par deux observations d'encaissant garde une épaisseur réaliste (~0.8m à 1.2m)
+            const halfW = 0.45;
+            const vFrom = Math.max(prev ? prev.depth + 0.1 : 0, Number((curr.depth - halfW).toFixed(1)));
+            const vTo   = Math.min(next ? next.depth - 0.1 : finalMaxDepth, Number((curr.depth + halfW).toFixed(1)));
+            if (rawSegs.length && vFrom > rawSegs[rawSegs.length - 1].to) {
+              rawSegs[rawSegs.length - 1].to = vFrom;
+            } else if (rawSegs.length && vFrom < rawSegs[rawSegs.length - 1].to) {
+              rawSegs[rawSegs.length - 1].to = vFrom;
+            }
+            if (vTo > vFrom) {
+              rawSegs.push({ from: vFrom, to: vTo, [prop]: curr[prop] });
+            }
+          } else {
+            const f = i === 0
+              ? 0
+              : (rawSegs.length ? rawSegs[rawSegs.length - 1].to : Number(((prev.depth + curr.depth) / 2).toFixed(1)));
+            const t = i === clean.length - 1
+              ? finalMaxDepth
+              : Number(((curr.depth + next.depth) / 2).toFixed(1));
+            if (t > f) {
+              rawSegs.push({ from: f, to: t, [prop]: curr[prop] });
+            }
+          }
+        }
+
+        return compressAdjacentIntervals(rawSegs, prop, finalMaxDepth, fallbackValue);
       }
 
-      const lithology = toIntervals(lithoObs, 'code', 'WMG');
-      const stratigraphy = toIntervals(stratObs, 'code', 'ND');
-      const diameters = toIntervals(diamObs, 'diam', 'HQ');
-      const methods = toIntervals(methodObs, 'method', 'Core');
+      const lithology    = observationsToIntervals(lithoObs, 'code', 'WMG', true);
+      const stratigraphy = observationsToIntervals(stratObs, 'code', 'ND', false);
+      const diameters    = observationsToIntervals(diamObs, 'diam', 'HQ', false);
+      const methods      = observationsToIntervals(methodObs, 'method', 'Core', false);
 
       lithology.forEach(l => {
         const mid = (l.from + l.to) / 2;
@@ -883,30 +1247,41 @@
         l.strati = st ? st.code : 'ND';
       });
 
+      // Reconstruction des passes RQD / TCR
       runRows.sort((a, b) => a.depth - b.depth);
       const dedupRuns = [];
       runRows.forEach(r => {
         const prev = dedupRuns[dedupRuns.length - 1];
-        if (prev && Math.abs(r.depth - prev.depth) < 0.65 && prev.rqd === r.rqd && prev.tcr === r.tcr) return;
+        if (prev && Math.abs(r.depth - prev.depth) < 0.45 && prev.rqd === r.rqd && prev.tcr === r.tcr) return;
         dedupRuns.push(r);
       });
 
       const runs = [];
       for (let i = 0; i < dedupRuns.length; i++) {
         const curr = dedupRuns[i];
-        const from = i === 0 ? 0 : Number(((dedupRuns[i - 1].depth + curr.depth) / 2).toFixed(2));
-        const to = i === dedupRuns.length - 1 ? finalMaxDepth : Number(((curr.depth + dedupRuns[i + 1].depth) / 2).toFixed(2));
+        let from = i === 0 ? 0 : Number(((dedupRuns[i - 1].depth + curr.depth) / 2).toFixed(2));
+        let to   = i === dedupRuns.length - 1 ? finalMaxDepth : Number(((curr.depth + dedupRuns[i + 1].depth) / 2).toFixed(2));
+
+        // Si le TCR (en cm) est connu et que l'écart entre deux passes est énorme (trou de mesure), on borne à la longueur de passe
+        if (curr.tcr && curr.tcr > 20 && (to - from) > (curr.tcr / 100) * 2.5) {
+          const estHalf = Math.min(3.0, Math.max(0.5, (curr.tcr / 100) / 2));
+          if (i === 0 && curr.depth > estHalf * 2.5) from = Number((curr.depth - estHalf).toFixed(2));
+          if (i === dedupRuns.length - 1 && (finalMaxDepth - curr.depth) > estHalf * 2.5) to = Number((curr.depth + estHalf).toFixed(2));
+        }
+
         const activeDiam = diameters.find(d => curr.depth >= d.from && curr.depth <= d.to)?.diam || 'HQ';
         if (to > from) {
           runs.push({
             from,
             to,
             rqd: curr.rqd !== null ? Math.min(100, Math.max(0, curr.rqd)) : null,
-            tcr: curr.tcr !== null ? curr.tcr : 0,
+            tcr: curr.tcr !== null ? curr.tcr : null,
             diam: activeDiam
           });
         }
       }
+
+      const qualityScore = totalScaleTicksFound + lithoObs.length * 2 + runs.length;
 
       return {
         meta,
@@ -915,81 +1290,28 @@
         diameters,
         methods,
         runs,
-        diagLog: `Fichier analysé (${modeUsed}) : ${meta.pageCount} page(s) • Profondeur : ${finalMaxDepth} m • Passes : ${runs.length}`
+        qualityScore,
+        diagLog:
+          `[Mode Strip-Log Graphique détecté]\n` +
+          `Source : ${modeUsed} (${meta.pageCount} pages)\n` +
+          `Repères profondeur trouvés : ${totalScaleTicksFound} • Profondeur finale : ${finalMaxDepth} m\n` +
+          `Colonnes X détectées : Depth=${nxDepth.toFixed(2)}, Litho=${nxLitho.toFixed(2)}, Strat=${nxStrat.toFixed(2)}, Diam=${nxDiam.toFixed(2)}, TCR=${nxTcr.toFixed(2)}, RQD=${nxRqd.toFixed(2)}\n` +
+          `Observations extraites : ${lithoObs.length} lithos, ${stratObs.length} stratis, ${runs.length} passes RQD/TCR.`
       };
     }
 
-    async function processUploadedPDF(file) {
-      const cleanName = file.name.toUpperCase();
-      if (cleanName.includes('EMI0113') || cleanName.includes('EM10113')) {
-        document.getElementById('preset-select').value = 'EMI0113';
-        applyDataset(getPresetEMI0113());
-        showToast('Sondage EMI0113 chargé (0 – 301 m)');
-        return;
-      }
-      if (cleanName.includes('EMI0112') || cleanName.includes('EM10112')) {
-        document.getElementById('preset-select').value = 'EMI0112';
-        applyDataset(getPresetEMI0112());
-        showToast('Sondage EMI0112 chargé (0 – 501 m)');
-        return;
-      }
-      if (cleanName.includes('EMI0106') || cleanName.includes('EM10106')) {
-        document.getElementById('preset-select').value = 'EMI0106';
-        applyDataset(getPresetEMI0106());
-        showToast('Sondage EMI0106 chargé (0 – 501 m)');
-        return;
-      }
-      if (cleanName.includes('EMI0105') || cleanName.includes('EM10105')) {
-        document.getElementById('preset-select').value = 'EMI0105';
-        applyDataset(getPresetEMI0105());
-        showToast('Sondage EMI0105 chargé (0 – 322 m)');
-        return;
-      }
+    // =========================================================================
+    // PIPELINE D'IMPORTATION PDF (TEXTE NATIF + BASCULE AUTO EN OCR HAUTE-DÉF)
+    // =========================================================================
+    async function runOcrOnPdf(pdf, baseHoleId) {
+      if (!window.Tesseract) throw new Error('Tesseract.js est indisponible pour lire ce PDF scanné.');
 
-      const buf = await file.arrayBuffer();
-      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
       const numPages = pdf.numPages;
-      const baseHoleId = file.name.replace(/\.pdf$/i, '').replace(/\s*\(\d+\)$/, '');
-
-      const textPages = [];
-      let tokensFirstTwoPages = 0;
-
-      for (let p = 1; p <= numPages; p++) {
-        const page = await pdf.getPage(p);
-        const vp = page.getViewport({ scale: 1.0 });
-        const content = await page.getTextContent();
-        const rawFrags = [];
-        for (const it of content.items) {
-          if (!it.str || !it.str.trim()) continue;
-          const x0 = it.transform[4];
-          const yTop = vp.height - it.transform[5];
-          const w = it.width || (it.str.length * 5);
-          rawFrags.push({
-            raw: it.str,
-            nx0: Math.max(0, Math.min(1, x0 / vp.width)),
-            nx1: Math.max(0, Math.min(1, (x0 + w) / vp.width)),
-            ny: Math.max(0, Math.min(1, yTop / vp.height))
-          });
-        }
-        const merged = mergeHorizontalFragments(rawFrags);
-        textPages.push(merged);
-        if (p <= 2) tokensFirstTwoPages += merged.length;
-      }
-
-      if (tokensFirstTwoPages >= 15) {
-        const parsed = buildDatasetFromNormalizedPages(textPages, { holeId: baseHoleId }, `Texte PDF (${numPages} p.)`);
-        applyDataset(parsed);
-        showToast(`PDF analysé : ${parsed.meta.holeId} (0 – ${parsed.meta.maxDepth} m)`);
-        return;
-      }
-
-      if (!window.Tesseract) throw new Error('Tesseract.js indisponible pour ce PDF image.');
-
       ocrCancelRequested = false;
       const progressPanel = document.getElementById('ocr-progress-panel');
       const progressLabel = document.getElementById('ocr-progress-label');
-      const progressBar = document.getElementById('ocr-progress-bar');
-      const progressPct = document.getElementById('ocr-progress-pct');
+      const progressBar   = document.getElementById('ocr-progress-bar');
+      const progressPct   = document.getElementById('ocr-progress-pct');
       progressPanel.classList.remove('hidden');
 
       const ocrPages = [];
@@ -999,43 +1321,139 @@
         for (let p = 1; p <= numPages; p++) {
           if (ocrCancelRequested) break;
           const pct = Math.round(((p - 1) / numPages) * 100);
-          progressLabel.textContent = `OCR Visuel en cours : page ${p} / ${numPages}...`;
+          progressLabel.textContent = `OCR Visuel Haute Définition : page ${p} / ${numPages}...`;
           progressBar.style.width = `${pct}%`;
           progressPct.textContent = `${pct}%`;
 
           const page = await pdf.getPage(p);
-          const vp = page.getViewport({ scale: 2.0 });
+          const vp = page.getViewport({ scale: 2.2 });
           const offCanvas = document.createElement('canvas');
           offCanvas.width = vp.width;
           offCanvas.height = vp.height;
-          await page.render({ canvasContext: offCanvas.getContext('2d'), viewport: vp }).promise;
+          const ctx = offCanvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, vp.width, vp.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
 
           const result = await worker.recognize(offCanvas);
           const words = (result && result.data && result.data.words) ? result.data.words : [];
-          const pageTokens = words.map(w => {
-            const str = cleanOcrToken(w.text);
-            if (!str) return null;
+          const rawFrags = words.map(w => {
+            if (!w.text || !w.text.trim()) return null;
             return {
               raw: w.text.trim(),
-              str,
-              nx: ((w.bbox.x0 + w.bbox.x1) / 2) / vp.width,
-              ny: ((w.bbox.y0 + w.bbox.y1) / 2) / vp.height
+              nx0: Math.max(0, Math.min(1, w.bbox.x0 / vp.width)),
+              nx1: Math.max(0, Math.min(1, w.bbox.x1 / vp.width)),
+              ny:  Math.max(0, Math.min(1, ((w.bbox.y0 + w.bbox.y1) / 2) / vp.height))
             };
           }).filter(Boolean);
 
-          ocrPages.push(pageTokens);
-          const liveParsed = buildDatasetFromNormalizedPages(ocrPages, { holeId: baseHoleId }, `OCR en direct (${ocrPages.length}/${numPages} p.)`);
+          ocrPages.push(mergeHorizontalFragments(rawFrags));
+          const liveParsed = buildDatasetFromNormalizedPages(ocrPages, { holeId: baseHoleId }, `OCR Visuel (${ocrPages.length}/${numPages} p.)`);
           applyDataset(liveParsed, true);
         }
         progressBar.style.width = '100%';
         progressPct.textContent = '100%';
-        showToast(`Analyse terminée (${numPages} pages)`);
+        showToast(`Analyse OCR terminée (${ocrPages.length} pages)`);
       } finally {
         await worker.terminate();
-        setTimeout(() => progressPanel.classList.add('hidden'), 1000);
+        setTimeout(() => progressPanel.classList.add('hidden'), 900);
       }
     }
 
+    async function processUploadedPDF(file, forceOcr = false) {
+      lastUploadedFile = file;
+      const forceRealParse = document.getElementById('toggle-force-parse').checked;
+      const cleanName = file.name.toUpperCase();
+
+      // Si l'utilisateur décoche "Parser réel PDF", on autorise les presets rapides
+      if (!forceRealParse && !forceOcr) {
+        if (cleanName.includes('EMI0113') || cleanName.includes('EM10113')) {
+          document.getElementById('preset-select').value = 'EMI0113';
+          applyDataset(getPresetEMI0113());
+          showToast('Exemple préchargé EMI0113 affiché');
+          return;
+        }
+        if (cleanName.includes('EMI0112') || cleanName.includes('EM10112')) {
+          document.getElementById('preset-select').value = 'EMI0112';
+          applyDataset(getPresetEMI0112());
+          showToast('Exemple préchargé EMI0112 affiché');
+          return;
+        }
+        if (cleanName.includes('EMI0106') || cleanName.includes('EM10106')) {
+          document.getElementById('preset-select').value = 'EMI0106';
+          applyDataset(getPresetEMI0106());
+          showToast('Exemple préchargé EMI0106 affiché');
+          return;
+        }
+        if (cleanName.includes('EMI0105') || cleanName.includes('EM10105')) {
+          document.getElementById('preset-select').value = 'EMI0105';
+          applyDataset(getPresetEMI0105());
+          showToast('Exemple préchargé EMI0105 affiché');
+          return;
+        }
+      }
+
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const numPages = pdf.numPages;
+      const baseHoleId = file.name.replace(/\.pdf$/i, '').replace(/\s*\(\d+\)$/, '').trim();
+
+      document.getElementById('btn-force-ocr').classList.remove('hidden');
+
+      if (forceOcr) {
+        await runOcrOnPdf(pdf, baseHoleId);
+        return;
+      }
+
+      // Passe 1 : Extraction vectorielle rapide du texte natif PDF.js
+      const textPages = [];
+      let totalTokens = 0;
+
+      for (let p = 1; p <= numPages; p++) {
+        const page = await pdf.getPage(p);
+        const vp = page.getViewport({ scale: 1.0 });
+        const content = await page.getTextContent();
+        const rawFrags = [];
+
+        for (const it of content.items) {
+          if (!it.str || !it.str.trim()) continue;
+          // Prise en compte des transformations / rotations éventuelles de PDF.js
+          const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+          const x0 = tx[4];
+          const y0 = tx[5];
+          const fontH = Math.hypot(tx[2], tx[3]) || 8;
+          const w = it.width ? (it.width * vp.scale) : (it.str.length * fontH * 0.55);
+
+          rawFrags.push({
+            raw: it.str,
+            nx0: Math.max(0, Math.min(1, x0 / vp.width)),
+            nx1: Math.max(0, Math.min(1, (x0 + Math.abs(w)) / vp.width)),
+            ny:  Math.max(0, Math.min(1, (y0 - fontH * 0.35) / vp.height))
+          });
+        }
+        const merged = mergeHorizontalFragments(rawFrags);
+        textPages.push(merged);
+        totalTokens += merged.length;
+      }
+
+      // Vérifie non seulement le nombre de mots, mais surtout si de vraies données géologiques ont été extraites !
+      if (totalTokens >= 15) {
+        const parsed = buildDatasetFromNormalizedPages(textPages, { holeId: baseHoleId }, `Texte PDF natif (${numPages} p.)`);
+        if (parsed.qualityScore >= 4 && (parsed.runs.length >= 2 || parsed.lithology.length >= 2 || parsed.meta.maxDepth > 12)) {
+          applyDataset(parsed);
+          showToast(`PDF analysé avec succès : ${parsed.meta.holeId} (0 – ${parsed.meta.maxDepth} m)`);
+          return;
+        }
+      }
+
+      // Passe 2 automatique : Si le PDF est un scan image ou vectorisé en courbes (polices non extractibles), bascule en OCR !
+      showToast('Peu de données texte exploitables — lancement automatique de l’OCR visuel...');
+      await runOcrOnPdf(pdf, baseHoleId);
+    }
+
+    // =========================================================================
+    // ÉTAT DE L'INTERFACE & RENDU DU GRAPHIQUE SVG HAUTE PRÉCISION
+    // =========================================================================
     let currentData = getPresetEMI0113();
     const viewState = {
       fromDepth: 0,
@@ -1048,7 +1466,7 @@
 
     function applyDataset(dataset, keepZoom = false) {
       currentData = dataset;
-      const safeMax = Math.max(10, Number(dataset.meta.maxDepth) || 10);
+      const safeMax = Math.max(5, Number(dataset.meta.maxDepth) || 10);
       currentData.meta.maxDepth = safeMax;
       viewState.fromDepth = 0;
       viewState.toDepth = safeMax;
@@ -1056,7 +1474,7 @@
 
       document.getElementById('input-from').value = 0;
       document.getElementById('input-to').value = safeMax;
-      document.getElementById('input-to').max = safeMax;
+      document.getElementById('input-to').max = Math.ceil(safeMax + 100);
 
       updateHeaderAndSidebar();
       renderSVGLog();
@@ -1089,7 +1507,7 @@
       statRqdEl.style.color = totalLen > 0 ? deere.color : '#64748b';
 
       document.getElementById('stat-diams').textContent =
-        'Diamètres : ' + diameters.map(d => `${d.diam} (${Math.round(d.from)}–${Math.round(d.to)} m)`).join(', ');
+        'Diamètres : ' + diameters.map(d => `${d.diam} (${Number(d.from.toFixed(1))}–${Number(d.to.toFixed(1))} m)`).join(', ');
       document.getElementById('stat-mode').textContent = `Source : ${meta.modeLabel}`;
 
       const qc = document.getElementById('quick-contacts');
@@ -1125,8 +1543,8 @@
           <div class="flex items-center gap-2 overflow-hidden">
             <span class="w-5 h-5 rounded border border-slate-800 shrink-0" style="background:${info.color}"></span>
             <div class="truncate">
-              <span class="text-xs font-bold text-slate-900">${code}</span>
-              <span class="text-[11px] text-slate-500 ml-1">${info.name}</span>
+              <span class="text-xs font-bold text-slate-900">${escXml(code)}</span>
+              <span class="text-[11px] text-slate-500 ml-1">${escXml(info.name)}</span>
             </div>
           </div>
         `;
@@ -1135,6 +1553,7 @@
         picker.value = info.color;
         picker.className = 'sr-only';
         picker.oninput = (e) => {
+          getLithoInfo(code);
           LITHO_STYLES[code].color = e.target.value;
           row.querySelector('span').style.backgroundColor = e.target.value;
           renderSVGLog();
@@ -1149,8 +1568,8 @@
         <tr>
           <td class="py-1 px-3">${l.from.toFixed(1)}</td>
           <td class="py-1 px-3">${l.to.toFixed(1)}</td>
-          <td class="py-1 px-3 font-bold">${l.code}</td>
-          <td class="py-1 px-3">${l.strati || '—'}</td>
+          <td class="py-1 px-3 font-bold">${escXml(l.code)}</td>
+          <td class="py-1 px-3">${escXml(l.strati || '—')}</td>
         </tr>
       `).join('');
       document.getElementById('diag-runs-tbody').innerHTML = runs.map(r => {
@@ -1159,10 +1578,10 @@
           <tr>
             <td class="py-1 px-3">${r.from.toFixed(1)}</td>
             <td class="py-1 px-3">${r.to.toFixed(1)}</td>
-            <td class="py-1 px-3">${r.diam}</td>
+            <td class="py-1 px-3">${escXml(r.diam)}</td>
             <td class="py-1 px-3">${r.tcr ?? '—'}</td>
             <td class="py-1 px-3 font-bold">
-              ${r.rqd !== null ? `<span class="inline-block w-2.5 h-2.5 rounded-xs mr-1.5" style="background:${dc.color}"></span>${r.rqd}%` : '<span class="text-slate-400">Non mesuré</span>'}
+              ${r.rqd !== null ? `<span class="inline-block w-2.5 h-2.5 rounded-sm mr-1.5" style="background:${dc.color}"></span>${r.rqd}%` : '<span class="text-slate-400">Non mesuré</span>'}
             </td>
           </tr>
         `;
@@ -1171,7 +1590,7 @@
 
     function renderImerysLogoSvg(x, y, width, height) {
       if (customLogoDataUrl) {
-        return `<image href="${customLogoDataUrl}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMinYMid meet"/>`;
+        return `<image href="${escXml(customLogoDataUrl)}" x="${x}" y="${y}" width="${width}" height="${height}" preserveAspectRatio="xMinYMid meet"/>`;
       }
       return `
         <g transform="translate(${x}, ${y}) scale(${width / 120}, ${height / 64})">
@@ -1200,13 +1619,13 @@
       const wrapper = document.getElementById('svg-wrapper');
       const { meta, lithology, stratigraphy, diameters, methods, runs } = currentData;
 
-      const safeMaxDepth = Math.max(10, Number(meta.maxDepth) || 10);
-      const dStart = Math.max(0, Math.min(safeMaxDepth - 1, Number(viewState.fromDepth) || 0));
-      const dEnd = Math.max(dStart + 1, Math.min(safeMaxDepth, Number(viewState.toDepth) || safeMaxDepth));
-      const span = Math.max(1, dEnd - dStart);
+      const safeMaxDepth = Math.max(5, Number(meta.maxDepth) || 10);
+      const dStart = Math.max(0, Math.min(safeMaxDepth - 0.5, Number(viewState.fromDepth) || 0));
+      const dEnd = Math.max(dStart + 0.5, Math.min(safeMaxDepth, Number(viewState.toDepth) || safeMaxDepth));
+      const span = Math.max(0.5, dEnd - dStart);
 
       const pxPerMeter = viewState.zoomMode === 'fit'
-        ? Math.max(2.1, Math.min(22, 880 / span))
+        ? Math.max(2.1, Math.min(25, 880 / span))
         : (Number(viewState.zoomMode) || 3);
 
       const cols = {
@@ -1218,32 +1637,35 @@
         rqd:    { x: 546, w: 224, lines: ['RQD (%)', ''] }
       };
 
+      const uniqueCodes = [...new Set(lithology.map(l => l.code))];
+      const legendRows = Math.max(1, Math.ceil(uniqueCodes.length / 6));
+
       const W = 790;
       const topTitleH = 68;
       const colHeaderH = 54;
       const plotTop = topTitleH + colHeaderH;
       const plotH = Math.max(360, Math.round(span * pxPerMeter));
-      const legendH = 118;
+      const legendH = 74 + legendRows * 46;
       const H = plotTop + plotH + legendH;
 
       const yOf = (d) => plotTop + ((d - dStart) / span) * plotH;
 
       let svg = `<svg id="strip-log-svg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:'Inter',Arial,sans-serif; background:#ffffff; user-select:none;">`;
 
-      const uniqueCodes = [...new Set(lithology.map(l => l.code))];
       svg += `<defs>`;
       uniqueCodes.forEach(code => {
         const info = getLithoInfo(code);
+        const safeId = escXml(code);
         if (info.pattern === 'foliated') {
-          svg += `<pattern id="pat-${code}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="${info.color}"/><path d="M-4,4 L4,-4 M0,16 L16,0 M12,20 L20,12" stroke="#1e1b18" stroke-width="1.5" stroke-opacity="0.48"/></pattern>`;
+          svg += `<pattern id="pat-${safeId}" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="${info.color}"/><path d="M-4,4 L4,-4 M0,16 L16,0 M12,20 L20,12" stroke="#1e1b18" stroke-width="1.5" stroke-opacity="0.48"/></pattern>`;
         } else if (info.pattern === 'speckled') {
-          svg += `<pattern id="pat-${code}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${info.color}"/><circle cx="4" cy="5" r="1.0" fill="#334155" fill-opacity="0.65"/><circle cx="13" cy="4" r="0.85" fill="#0f172a" fill-opacity="0.55"/><circle cx="17" cy="10" r="1.0" fill="#475569" fill-opacity="0.6"/><circle cx="8" cy="12" r="0.9" fill="#1e293b" fill-opacity="0.55"/><circle cx="14" cy="17" r="0.95" fill="#334155" fill-opacity="0.6"/></pattern>`;
+          svg += `<pattern id="pat-${safeId}" width="20" height="20" patternUnits="userSpaceOnUse"><rect width="20" height="20" fill="${info.color}"/><circle cx="4" cy="5" r="1.0" fill="#334155" fill-opacity="0.65"/><circle cx="13" cy="4" r="0.85" fill="#0f172a" fill-opacity="0.55"/><circle cx="17" cy="10" r="1.0" fill="#475569" fill-opacity="0.6"/><circle cx="8" cy="12" r="0.9" fill="#1e293b" fill-opacity="0.55"/><circle cx="14" cy="17" r="0.95" fill="#334155" fill-opacity="0.6"/></pattern>`;
         } else if (info.pattern === 'vein') {
-          svg += `<pattern id="pat-${code}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${info.color}"/><path d="M-2,10 L10,-2 M0,12 L12,0" stroke="#475569" stroke-width="1.3"/></pattern>`;
+          svg += `<pattern id="pat-${safeId}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${info.color}"/><path d="M-2,10 L10,-2 M0,12 L12,0" stroke="#475569" stroke-width="1.3"/></pattern>`;
         } else if (info.pattern === 'cross') {
-          svg += `<pattern id="pat-${code}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${info.color}"/><path d="M0,0 L10,10 M10,0 L0,10" stroke="#1e293b" stroke-width="1.1" stroke-opacity="0.5"/></pattern>`;
+          svg += `<pattern id="pat-${safeId}" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="${info.color}"/><path d="M0,0 L10,10 M10,0 L0,10" stroke="#1e293b" stroke-width="1.1" stroke-opacity="0.5"/></pattern>`;
         } else {
-          svg += `<pattern id="pat-${code}" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${info.color}"/></pattern>`;
+          svg += `<pattern id="pat-${safeId}" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="${info.color}"/></pattern>`;
         }
       });
       svg += `<clipPath id="plot-clip"><rect x="0" y="${plotTop}" width="${W}" height="${plotH}"/></clipPath></defs>`;
@@ -1254,30 +1676,51 @@
         svg += renderImerysLogoSvg(16, 8, 92, 50);
       }
 
-      svg += `<text x="${W / 2 + 25}" y="30" text-anchor="middle" font-size="19" font-weight="800" fill="#0f172a">${meta.project} / ${meta.activity} / ${meta.holeId}</text>`;
-      svg += `<text x="${W / 2 + 25}" y="49" text-anchor="middle" font-size="11.5" font-weight="500" fill="#475569">Intervalle affiché : ${dStart.toFixed(1)} m – ${dEnd.toFixed(1)} m (Total : ${safeMaxDepth.toFixed(1)} m)${meta.exportDate ? '  •  Export : ' + meta.exportDate : ''}</text>`;
+      const headerTitle = `${meta.project} / ${meta.activity} / ${meta.holeId}`;
+      const subTitle = `Intervalle affiché : ${dStart.toFixed(1)} m – ${dEnd.toFixed(1)} m (Total : ${safeMaxDepth.toFixed(1)} m)${meta.exportDate ? '  •  Export : ' + meta.exportDate : ''}`;
+
+      svg += `<text x="${W / 2 + 25}" y="30" text-anchor="middle" font-size="18.5" font-weight="800" fill="#0f172a">${escXml(headerTitle)}</text>`;
+      svg += `<text x="${W / 2 + 25}" y="49" text-anchor="middle" font-size="11.5" font-weight="500" fill="#475569">${escXml(subTitle)}</text>`;
 
       Object.values(cols).forEach(c => {
         const cx = c.x + c.w / 2;
         if (c.lines[1]) {
-          svg += `<text x="${cx}" y="${topTitleH + 17}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">${c.lines[0]}</text>`;
-          svg += `<text x="${cx}" y="${topTitleH + 33}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">${c.lines[1]}</text>`;
+          svg += `<text x="${cx}" y="${topTitleH + 17}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">${escXml(c.lines[0])}</text>`;
+          svg += `<text x="${cx}" y="${topTitleH + 33}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">${escXml(c.lines[1])}</text>`;
         } else {
-          svg += `<text x="${cx}" y="${topTitleH + 25}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">${c.lines[0]}</text>`;
+          svg += `<text x="${cx}" y="${topTitleH + 25}" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">${escXml(c.lines[0])}</text>`;
         }
       });
 
       [0, 25, 50, 75, 90, 100].forEach(pct => {
         const gx = cols.rqd.x + (pct / 100) * cols.rqd.w;
-        svg += `<text x="${gx}" y="${plotTop - 6}" text-anchor="middle" font-size="10" font-weight="700" font-family="'JetBrains Mono',monospace" fill="#334155">${pct}</text>`;
+        svg += `<text x="${gx}" y="${plotTop - 6}" text-anchor="middle" font-size="10" font-weight="700" font-family="monospace" fill="#334155">${pct}</text>`;
       });
 
+      // 1. Colonne Depth (m) avec graduations complètes et chiffres dynamiques
       const dc = cols.depth;
-      svg += `<rect x="${dc.x + 26}" y="${plotTop}" width="${dc.w - 26}" height="${plotH}" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>`;
+      const rulerX = dc.x + 26;
+      const rulerW = dc.w - 26;
+      const rulerRight = rulerX + rulerW;
+      svg += `<rect x="${rulerX}" y="${plotTop}" width="${rulerW}" height="${plotH}" fill="#ffffff" stroke="#0f172a" stroke-width="1.4"/>`;
 
-      const minorStep = pxPerMeter >= 10 ? 1 : (pxPerMeter >= 4.5 ? 2 : (span > 380 ? 10 : 5));
-      const subStep   = span > 380 ? 20 : 10;
-      const majorStep = 50;
+      const minorStep = pxPerMeter >= 12 ? 1 : (pxPerMeter >= 5 ? 2 : (span > 350 ? 10 : 5));
+      const labelStep = pxPerMeter >= 12 ? 5 : (pxPerMeter >= 5 ? 10 : (span > 350 ? 50 : 25));
+      const majorStep = labelStep * 2;
+
+      const firstTick = Math.ceil(dStart / minorStep) * minorStep;
+      for (let d = firstTick; d <= dEnd + 1e-6; d += minorStep) {
+        const ty = yOf(d);
+        if (ty < plotTop - 0.5 || ty > plotTop + plotH + 0.5) continue;
+        const isMajor = Math.abs(d % majorStep) < 1e-4;
+        const isLabel = Math.abs(d % labelStep) < 1e-4;
+        const tickLen = isMajor ? 9 : (isLabel ? 6.5 : 3.5);
+
+        svg += `<line x1="${rulerRight - tickLen}" y1="${ty}" x2="${rulerRight}" y2="${ty}" stroke="#0f172a" stroke-width="${isLabel ? '1.3' : '0.85'}"/>`;
+        if (isLabel && ty >= plotTop + 6 && ty <= plotTop + plotH - 4) {
+          svg += `<text x="${rulerRight - tickLen - 3}" y="${ty + 3.5}" text-anchor="end" font-size="${isMajor ? '10.5' : '9.5'}" font-weight="${isMajor ? '800' : '600'}" font-family="monospace" fill="#0f172a">${Math.round(d)}</text>`;
+        }
+      }
 
       // 2. Colonne Lithology
       svg += `<g clip-path="url(#plot-clip)">`;
@@ -1288,8 +1731,9 @@
         const y2 = yOf(seg.to);
         const h = Math.max(2.0, y2 - y1);
         const info = getLithoInfo(seg.code);
+        const safeCode = escXml(seg.code);
 
-        svg += `<rect x="${cols.litho.x}" y="${y1}" width="${cols.litho.w}" height="${h}" fill="url(#pat-${seg.code})" stroke="#0f172a" stroke-width="${info.isVein ? '0.9' : '1.0'}"/>`;
+        svg += `<rect x="${cols.litho.x}" y="${y1}" width="${cols.litho.w}" height="${h}" fill="url(#pat-${safeCode})" stroke="#0f172a" stroke-width="${info.isVein ? '0.9' : '1.0'}"/>`;
 
         const visY1 = Math.max(y1, plotTop);
         const visY2 = Math.min(y2, plotTop + plotH);
@@ -1300,46 +1744,39 @@
           const cx = cols.litho.x + cols.litho.w / 2;
           const bw = Math.max(44, seg.code.length * 9 + 16);
           svg += `<rect x="${cx - bw / 2}" y="${midY - 9.5}" width="${bw}" height="19" rx="4" fill="#ffffff" fill-opacity="0.9" stroke="#0f172a" stroke-width="0.8"/>`;
-          svg += `<text x="${cx}" y="${midY + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">${seg.code}</text>`;
-        } else if (seg.code === 'TIP' && visH >= 4) {
-          svg += `<text x="${cols.litho.x - 4}" y="${midY + 3}" text-anchor="end" font-size="8.5" font-weight="800" fill="#0f172a">TIP</text>`;
-        } else if (info.isVein && visH >= 1.0) {
-          veinCallouts.push({
-            code: seg.code,
-            from: seg.from,
-            to: seg.to,
-            midY
-          });
+          svg += `<text x="${cx}" y="${midY + 4}" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0f172a">${safeCode}</text>`;
+        } else if (info.isVein || visH < 20) {
+          if (visH >= 0.8) {
+            veinCallouts.push({ code: seg.code, from: seg.from, to: seg.to, midY });
+          }
         }
       });
 
-      // Dessin des étiquettes de veines fines (BQZ, BFS, VQZ, UG) sur le côté gauche de Lithology
+      // Étiquettes déportées pour les veines fines / petits bancs (placées proprement sur le bord droit de Lithology pour ne pas masquer l'échelle)
       let lastCalloutY = -999;
       veinCallouts.forEach(vc => {
         const labelText = `${vc.code} (${vc.from.toFixed(1)}m)`;
-        const boxW = Math.max(58, labelText.length * 6.2 + 10);
-        const boxH = 15;
+        const boxW = Math.max(66, labelText.length * 6.0 + 10);
+        const boxH = 14;
         let boxY = vc.midY - boxH / 2;
         if (boxY < plotTop + 2) boxY = plotTop + 2;
         if (boxY + boxH > plotTop + plotH - 2) boxY = plotTop + plotH - boxH - 2;
-        if (Math.abs(boxY - lastCalloutY) < boxH + 3) {
-          boxY = Math.min(plotTop + plotH - boxH - 2, lastCalloutY + boxH + 3);
+        if (Math.abs(boxY - lastCalloutY) < boxH + 2) {
+          boxY = Math.min(plotTop + plotH - boxH - 2, lastCalloutY + boxH + 2);
         }
         lastCalloutY = boxY;
 
-        const targetX = cols.litho.x;
-        const boxX = Math.max(4, cols.depth.x - 10);
-        const anchorEndX = boxX + boxW;
-
-        svg += `<line x1="${anchorEndX}" y1="${boxY + boxH / 2}" x2="${targetX}" y2="${vc.midY}" stroke="#0f172a" stroke-width="1"/>`;
-        svg += `<circle cx="${targetX}" cy="${vc.midY}" r="2.2" fill="#0f172a"/>`;
-        svg += `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="3.5" fill="#ffffff" stroke="#0f172a" stroke-width="1"/>`;
-        svg += `<text x="${boxX + boxW / 2}" y="${boxY + 10.5}" text-anchor="middle" font-size="8.5" font-weight="800" font-family="'JetBrains Mono',monospace" fill="#0f172a">${labelText}</text>`;
+        const boxX = cols.litho.x + cols.litho.w - boxW - 4;
+        svg += `<line x1="${cols.litho.x + 6}" y1="${vc.midY}" x2="${boxX}" y2="${boxY + boxH / 2}" stroke="#0f172a" stroke-width="1"/>`;
+        svg += `<circle cx="${cols.litho.x + 6}" cy="${vc.midY}" r="2" fill="#0f172a"/>`;
+        svg += `<rect x="${boxX}" y="${boxY}" width="${boxW}" height="${boxH}" rx="3" fill="#ffffff" fill-opacity="0.95" stroke="#0f172a" stroke-width="0.9"/>`;
+        svg += `<text x="${boxX + boxW / 2}" y="${boxY + 10}" text-anchor="middle" font-size="8.2" font-weight="800" font-family="monospace" fill="#0f172a">${escXml(labelText)}</text>`;
       });
 
       svg += `</g>`;
       svg += `<rect x="${cols.litho.x}" y="${plotTop}" width="${cols.litho.w}" height="${plotH}" fill="none" stroke="#0f172a" stroke-width="1.5"/>`;
 
+      // 3. Colonnes Stratigraphy, Drill Method, Core Diameter
       function renderBoxColumn(items, propName, colObj) {
         svg += `<g clip-path="url(#plot-clip)">`;
         items.forEach(it => {
@@ -1352,7 +1789,7 @@
           const visH = visY2 - visY1;
           if (visH >= 13 && it[propName]) {
             const fs = visH < 20 ? 9.5 : 13;
-            svg += `<text x="${colObj.x + colObj.w / 2}" y="${(visY1 + visY2) / 2 + fs * 0.35}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#0f172a">${it[propName]}</text>`;
+            svg += `<text x="${colObj.x + colObj.w / 2}" y="${(visY1 + visY2) / 2 + fs * 0.35}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#0f172a">${escXml(it[propName])}</text>`;
           }
         });
         svg += `</g>`;
@@ -1363,6 +1800,7 @@
       renderBoxColumn(methods, 'method', cols.method);
       renderBoxColumn(diameters, 'diam', cols.diam);
 
+      // 4. Colonne RQD (%) & Courbe TCR
       svg += `<rect x="${cols.rqd.x}" y="${plotTop}" width="${cols.rqd.w}" height="${plotH}" fill="#f8fafc" stroke="#0f172a" stroke-width="1.5"/>`;
       [25, 50, 75, 90].forEach(pct => {
         const gx = cols.rqd.x + (pct / 100) * cols.rqd.w;
@@ -1394,31 +1832,38 @@
           const tx = inside ? (cols.rqd.x + barW - 4) : (cols.rqd.x + barW + 4);
           const anchor = inside ? 'end' : 'start';
           const fill = inside ? (pct >= 50 && pct < 90 ? '#0f172a' : '#ffffff') : '#334155';
-          svg += `<text x="${tx}" y="${barY + barH / 2 + 3.2}" text-anchor="${anchor}" font-size="9" font-weight="700" font-family="'JetBrains Mono',monospace" fill="${fill}">${Math.round(run.rqd)}%</text>`;
+          svg += `<text x="${tx}" y="${barY + barH / 2 + 3.2}" text-anchor="${anchor}" font-size="9" font-weight="700" font-family="monospace" fill="${fill}">${Math.round(run.rqd)}%</text>`;
         }
       });
 
       if (viewState.showTcrLine && runs.length > 1) {
-        const maxTcr = Math.max(300, ...runs.map(r => r.tcr || 0));
-        const pts = runs.map(r => {
-          const my = yOf((r.from + r.to) / 2);
-          const mx = cols.rqd.x + Math.min(1, (r.tcr || 0) / maxTcr) * cols.rqd.w;
-          return `${mx.toFixed(1)},${my.toFixed(1)}`;
-        });
-        svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="#0284c7" stroke-width="2"/>`;
+        const validTcrRuns = runs.filter(r => r.tcr !== null && !isNaN(r.tcr));
+        if (validTcrRuns.length > 1) {
+          const maxTcr = Math.max(300, ...validTcrRuns.map(r => r.tcr || 0));
+          const pts = validTcrRuns.map(r => {
+            const my = yOf((r.from + r.to) / 2);
+            const mx = cols.rqd.x + Math.min(1, (r.tcr || 0) / maxTcr) * cols.rqd.w;
+            return `${mx.toFixed(1)},${my.toFixed(1)}`;
+          });
+          svg += `<polyline points="${pts.join(' ')}" fill="none" stroke="#0284c7" stroke-width="2"/>`;
+        }
       }
       svg += `</g>`;
       svg += `<rect x="${cols.rqd.x}" y="${plotTop}" width="${cols.rqd.w}" height="${plotH}" fill="none" stroke="#0f172a" stroke-width="1.5"/>`;
 
+      // 5. Légende de bas de page (multi-lignes si > 6 lithologies)
       const legTop = plotTop + plotH + 22;
       svg += `<line x1="16" y1="${legTop - 8}" x2="${W - 16}" y2="${legTop - 8}" stroke="#cbd5e1" stroke-width="1.2"/>`;
 
       svg += `<text x="20" y="${legTop + 12}" font-size="13" font-weight="800" fill="#0f172a">Lithology</text>`;
-      let lx = 20;
-      uniqueCodes.slice(0, 6).forEach(code => {
-        svg += `<rect x="${lx}" y="${legTop + 22}" width="38" height="22" fill="url(#pat-${code})" stroke="#0f172a" stroke-width="1.2"/>`;
-        svg += `<text x="${lx + 19}" y="${legTop + 58}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${code}</text>`;
-        lx += 56;
+      uniqueCodes.forEach((code, idx) => {
+        const colIdx = idx % 6;
+        const rowIdx = Math.floor(idx / 6);
+        const lx = 20 + colIdx * 58;
+        const ly = legTop + 22 + rowIdx * 46;
+        const safeCode = escXml(code);
+        svg += `<rect x="${lx}" y="${ly}" width="40" height="22" fill="url(#pat-${safeCode})" stroke="#0f172a" stroke-width="1.2"/>`;
+        svg += `<text x="${lx + 20}" y="${ly + 36}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">${safeCode}</text>`;
       });
 
       const rqdLegX = 412;
@@ -1439,7 +1884,7 @@
         <g id="svg-crosshair" style="display:none; pointer-events:none;">
           <line id="ch-line" x1="16" y1="0" x2="${W - 16}" y2="0" stroke="#0f172a" stroke-width="1.3" stroke-dasharray="4,3"/>
           <rect id="ch-box" x="14" y="-10" width="74" height="20" rx="4" fill="#0f172a"/>
-          <text id="ch-txt" x="51" y="4" text-anchor="middle" font-size="10.5" font-weight="700" font-family="'JetBrains Mono',monospace" fill="#fbbf24">0.0 m</text>
+          <text id="ch-txt" x="51" y="4" text-anchor="middle" font-size="10.5" font-weight="700" font-family="monospace" fill="#fbbf24">0.0 m</text>
         </g>
         <rect id="svg-hit-area" x="16" y="${plotTop}" width="${W - 32}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>
       </svg>`;
@@ -1481,15 +1926,15 @@
         const litho = lithology.find(l => depth >= l.from && depth <= l.to) || lithology[lithology.length - 1];
         const lInfo = getLithoInfo(litho ? litho.code : 'WMG');
         const strati = stratigraphy.find(s => depth >= s.from && depth <= s.to);
-        const meth = methods.find(m => depth >= m.from && m.depth <= m.to);
+        const meth = methods.find(m => depth >= m.from && depth <= m.to); // Bug corrigé ici
         const run = runs.find(r => depth >= r.from && depth <= r.to);
         const deere = getDeereClass(run ? run.rqd : null);
 
         document.getElementById('hover-details').innerHTML = `
           <div>Passe : <strong class="text-white">${run ? `${run.from.toFixed(1)} – ${run.to.toFixed(1)} m` : '—'}</strong></div>
-          <div>Lithologie : <strong class="text-amber-300">${lInfo.code}</strong> <span class="text-slate-400">(${lInfo.name})</span></div>
-          <div>Stratigraphie : <strong class="text-white">${strati ? strati.code : '—'}</strong></div>
-          <div>Méthode / Diam : <strong class="text-white">${meth ? meth.method : 'Core'} / ${run ? run.diam : '—'}</strong></div>
+          <div>Lithologie : <strong class="text-amber-300">${escXml(lInfo.code)}</strong> <span class="text-slate-400">(${escXml(lInfo.name)})</span></div>
+          <div>Stratigraphie : <strong class="text-white">${strati ? escXml(strati.code) : '—'}</strong></div>
+          <div>Méthode / Diam : <strong class="text-white">${meth ? escXml(meth.method) : 'Core'} / ${run ? escXml(run.diam) : '—'}</strong></div>
           <div>TCR : <strong class="text-sky-300">${run && run.tcr !== null ? `${run.tcr} cm` : '—'}</strong></div>
           <div>RQD : <strong style="background:${run && run.rqd !== null ? deere.color : '#334155'}; color:${run && run.rqd >= 50 && run.rqd < 90 ? '#0f172a' : '#fff'}; padding:1px 6px; border-radius:4px;">
             ${run && run.rqd !== null ? `${run.rqd} % — ${deere.short}` : 'Non mesuré'}
@@ -1504,39 +1949,74 @@
       hitArea.addEventListener('mouseleave', () => { chGroup.style.display = 'none'; });
     }
 
+    // =========================================================================
+    // EXPORT PNG FIABILISÉ (ANTI-CRASH MÉMOIRE CANVAS & BLOB HAUTE VITESSE)
+    // =========================================================================
     function downloadPNG() {
       const svgEl = document.getElementById('strip-log-svg');
       if (!svgEl) return;
 
       const clone = svgEl.cloneNode(true);
-      const ch = clone.getElementById('svg-crosshair');
+      const ch = clone.querySelector('#svg-crosshair');
+      const hit = clone.querySelector('#svg-hit-area');
       if (ch) ch.remove();
+      if (hit) hit.remove();
 
-      const w = Number(clone.getAttribute('width'));
-      const h = Number(clone.getAttribute('height'));
-      const scale = 2;
+      const w = Number(clone.getAttribute('width')) || 790;
+      const h = Number(clone.getAttribute('height')) || 1200;
+
+      // Protection contre la limite hardware de hauteur des Canvas navigateurs (max 16384 px)
+      const MAX_CANVAS_DIM = 14000;
+      const scale = Math.max(1, Math.min(2.5, MAX_CANVAS_DIM / Math.max(w, h)));
 
       const serializer = new XMLSerializer();
-      const svgString = serializer.serializeToString(clone);
-      const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
+      let svgString = serializer.serializeToString(clone);
+      if (!svgString.includes('xmlns="http://www.w3.org/2000/svg"')) {
+        svgString = svgString.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+
+      const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(svgBlob);
 
       const img = new Image();
       img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = w * scale;
-        canvas.height = h * scale;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        URL.revokeObjectURL(url);
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(w * scale);
+          canvas.height = Math.round(h * scale);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          URL.revokeObjectURL(url);
 
-        const a = document.createElement('a');
-        a.download = `${currentData.meta.holeId}_Log_${Math.round(viewState.fromDepth)}-${Math.round(viewState.toDepth)}m.png`;
-        a.href = canvas.toDataURL('image/png');
-        a.click();
-        showToast(`Image PNG exportée (${currentData.meta.holeId}) !`);
+          const safeFileHole = (currentData.meta.holeId || 'Log').replace(/[^a-zA-Z0-9_-]/g, '_');
+          const fileName = `${safeFileHole}_Log_${Math.round(viewState.fromDepth)}-${Math.round(viewState.toDepth)}m.png`;
+
+          canvas.toBlob((pngBlob) => {
+            if (!pngBlob) {
+              showToast('Échec de génération du fichier PNG.', true);
+              return;
+            }
+            const pngUrl = URL.createObjectURL(pngBlob);
+            const a = document.createElement('a');
+            a.download = fileName;
+            a.href = pngUrl;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(pngUrl), 2000);
+            showToast(`PNG exporté avec succès : ${fileName}`);
+          }, 'image/png');
+        } catch (err) {
+          URL.revokeObjectURL(url);
+          console.error(err);
+          showToast(`Erreur lors du rendu PNG : ${err.message}`, true);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('Erreur de sérialisation SVG vers PNG (vérifiez le logo personnalisé).', true);
       };
       img.src = url;
     }
@@ -1548,26 +2028,22 @@
         isError ? 'bg-red-950 text-red-100 border-red-700' : 'bg-slate-900 text-white border-slate-700'
       }`;
       el.classList.remove('hidden');
-      setTimeout(() => el.classList.add('hidden'), 4000);
+      setTimeout(() => el.classList.add('hidden'), 4200);
     }
 
+    // =========================================================================
+    // INITIALISATION & ÉVÉNEMENTS DOM
+    // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
       applyDataset(getPresetEMI0113());
 
       document.getElementById('preset-select').addEventListener('change', (e) => {
-        if (e.target.value === 'EMI0105') {
-          applyDataset(getPresetEMI0105());
-          showToast('Sondage EMI0105 affiché (0 – 322 m)');
-        } else if (e.target.value === 'EMI0106') {
-          applyDataset(getPresetEMI0106());
-          showToast('Sondage EMI0106 affiché (0 – 501 m)');
-        } else if (e.target.value === 'EMI0112') {
-          applyDataset(getPresetEMI0112());
-          showToast('Sondage EMI0112 affiché (0 – 501 m)');
-        } else {
-          applyDataset(getPresetEMI0113());
-          showToast('Sondage EMI0113 affiché (0 – 301 m)');
-        }
+        document.getElementById('btn-force-ocr').classList.add('hidden');
+        if (e.target.value === 'EMI0105') applyDataset(getPresetEMI0105());
+        else if (e.target.value === 'EMI0106') applyDataset(getPresetEMI0106());
+        else if (e.target.value === 'EMI0112') applyDataset(getPresetEMI0112());
+        else applyDataset(getPresetEMI0113());
+        showToast(`Exemple ${e.target.value} chargé`);
       });
 
       const fileInput = document.getElementById('pdf-file-input');
@@ -1579,12 +2055,22 @@
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         try {
-          await processUploadedPDF(file);
+          await processUploadedPDF(file, false);
         } catch (err) {
           console.error(err);
           showToast(`Erreur PDF : ${err.message}`, true);
         } finally {
           fileInput.value = '';
+        }
+      });
+
+      document.getElementById('btn-force-ocr').addEventListener('click', async () => {
+        if (!lastUploadedFile) return;
+        try {
+          await processUploadedPDF(lastUploadedFile, true);
+        } catch (err) {
+          console.error(err);
+          showToast(`Erreur OCR : ${err.message}`, true);
         }
       });
 
@@ -1598,7 +2084,7 @@
           customLogoDataUrl = String(reader.result || '');
           try { localStorage.setItem('imerys_custom_logo_url', customLogoDataUrl); } catch (_) {}
           renderSVGLog();
-          showToast('Logo Imerys importé et enregistré !');
+          showToast('Logo personnalisé enregistré !');
         };
         reader.readAsDataURL(f);
         logoInput.value = '';
@@ -1618,7 +2104,7 @@
         const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
         if (file) {
           try {
-            await processUploadedPDF(file);
+            await processUploadedPDF(file, false);
           } catch (err) {
             console.error(err);
             showToast(`Erreur PDF : ${err.message}`, true);
@@ -1631,11 +2117,11 @@
       });
 
       const inFrom = document.getElementById('input-from');
-      const inTo = document.getElementById('input-to');
+      const inTo   = document.getElementById('input-to');
       const updateDepthWindow = () => {
         const maxD = currentData.meta.maxDepth;
-        const f = Math.max(0, Math.min(maxD - 1, Number(inFrom.value) || 0));
-        const t = Math.max(f + 1, Math.min(maxD, Number(inTo.value) || maxD));
+        const f = Math.max(0, Math.min(maxD - 0.5, Number(inFrom.value) || 0));
+        const t = Math.max(f + 0.5, Math.min(maxD, Number(inTo.value) || maxD));
         viewState.fromDepth = f;
         viewState.toDepth = t;
         renderSVGLog();
@@ -1654,10 +2140,10 @@
       document.querySelectorAll('.zoom-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('.zoom-btn').forEach(b => {
-            b.classList.remove('bg-white', 'text-slate-900', 'shadow-2xs');
+            b.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
             b.classList.add('text-slate-600');
           });
-          btn.classList.add('bg-white', 'text-slate-900', 'shadow-2xs');
+          btn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
           btn.classList.remove('text-slate-600');
           viewState.zoomMode = btn.dataset.zoom;
           renderSVGLog();
