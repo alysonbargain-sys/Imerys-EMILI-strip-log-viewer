@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Log de Sondage Géologique &amp; Géotechnique — Multi-CSV to PNG</title>
+  <title>Log de Sondage Géologique &amp; Géotechnique — Multi-CSV to PNG (v2.0)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,23 +62,23 @@
   <div id="drop-overlay" class="drop-overlay">
     <div class="bg-slate-900 text-white px-8 py-6 rounded-2xl shadow-2xl border border-sky-400/50 text-center max-w-lg">
       <div class="text-3xl mb-2">📊</div>
-      <div class="text-lg font-extrabold text-sky-400">Déposez vos fichiers CSV (Litho &amp; Géotech)</div>
-      <div class="text-xs text-slate-300 mt-1">Vous pouvez glisser les 2 fichiers CSV en même temps (ou l'un après l'autre), ou un PDF de sondage.</div>
+      <div class="text-lg font-extrabold text-sky-400">Déposez vos 2 fichiers CSV (Litho &amp; Géotech)</div>
+      <div class="text-xs text-slate-300 mt-1">Détection automatique de tous les formats de colonnes (Hole_ID, From/To, Litho, Strat, Carotte Ø, RQD).</div>
     </div>
   </div>
 
-  <!-- Barre supérieure : Titre & Export PNG -->
+  <!-- Barre supérieure -->
   <header class="bg-slate-900 text-white border-b border-slate-800 shadow-md sticky top-0 z-30 no-print">
     <div class="max-w-[1600px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400 font-extrabold text-sm">
-          LOG
+        <div class="px-2.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold text-xs">
+          v2.0 • Sans TCR
         </div>
         <div>
           <div class="flex items-center gap-2 text-[11px] text-slate-400 font-semibold uppercase tracking-wider">
             <span id="hdr-project" class="text-amber-400">Projet Beauvoir</span>
             <span>•</span>
-            <span id="hdr-source-badge" class="text-sky-300">Données d'exemple (4 sondages)</span>
+            <span id="hdr-source-badge" class="text-sky-300">Données d'exemple</span>
           </div>
           <div class="flex items-center gap-2">
             <h1 class="text-base sm:text-lg font-extrabold tracking-tight">
@@ -92,10 +92,15 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-open-mapper" type="button"
+          class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 hover:bg-sky-500 text-white transition cursor-pointer"
+          title="Vérifier ou ajuster les colonnes détectées dans vos CSV">
+          <span>⚙️ Mapper colonnes CSV</span>
+        </button>
+
         <input id="pdf-file-input" type="file" accept=".pdf,application/pdf" class="hidden" />
         <button id="btn-import-pdf" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer"
-          title="Importer un PDF unique en secours">
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition cursor-pointer">
           <span>📄 PDF secours</span>
         </button>
 
@@ -123,16 +128,16 @@
         <div id="card-csv-litho" class="lg:col-span-3 rounded-xl border-2 border-dashed border-slate-300 hover:border-sky-400 bg-slate-50/70 p-3 flex flex-col justify-between transition cursor-pointer">
           <input id="input-csv-litho" type="file" accept=".csv,.tsv,.txt,text/csv" class="hidden" />
           <div class="flex items-start justify-between gap-2">
-            <div>
+            <div class="min-w-0">
               <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-100 text-sky-800">Entrée 1 • Lithologie</span>
               <h2 class="text-xs font-bold text-slate-900 mt-1.5">CSV Lithologie &amp; Strati</h2>
-              <p id="status-csv-litho" class="text-[11px] text-slate-500 mt-0.5 truncate">Aucun fichier (colonnes: Hole_ID, From, To, Litho, Strat)</p>
+              <p id="status-csv-litho" class="text-[11px] text-slate-500 mt-0.5 truncate">Cliquer pour choisir le CSV Litho</p>
             </div>
-            <span id="icon-csv-litho" class="text-lg">📂</span>
+            <span id="icon-csv-litho" class="text-lg shrink-0">📂</span>
           </div>
           <div class="mt-2 flex items-center justify-between text-[11px]">
-            <span class="font-semibold text-sky-700">Cliquer ou glisser un .csv</span>
-            <span id="count-csv-litho" class="font-mono-num text-slate-500">—</span>
+            <span id="cols-csv-litho" class="font-medium text-sky-700 truncate">Hole_ID, From, To, Litho, Strat</span>
+            <span id="count-csv-litho" class="font-mono-num font-bold text-slate-600 shrink-0 ml-1">—</span>
           </div>
         </div>
 
@@ -140,20 +145,20 @@
         <div id="card-csv-geotech" class="lg:col-span-3 rounded-xl border-2 border-dashed border-slate-300 hover:border-emerald-400 bg-slate-50/70 p-3 flex flex-col justify-between transition cursor-pointer">
           <input id="input-csv-geotech" type="file" accept=".csv,.tsv,.txt,text/csv" class="hidden" />
           <div class="flex items-start justify-between gap-2">
-            <div>
+            <div class="min-w-0">
               <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-100 text-emerald-800">Entrée 2 • Géotechnique</span>
-              <h2 class="text-xs font-bold text-slate-900 mt-1.5">CSV Géotech (RQD / Ø)</h2>
-              <p id="status-csv-geotech" class="text-[11px] text-slate-500 mt-0.5 truncate">Aucun fichier (Hole_ID, From, To, Diam, RQD)</p>
+              <h2 class="text-xs font-bold text-slate-900 mt-1.5">CSV Géotech (Carotte Ø &amp; RQD)</h2>
+              <p id="status-csv-geotech" class="text-[11px] text-slate-500 mt-0.5 truncate">Cliquer pour choisir le CSV Géotech</p>
             </div>
-            <span id="icon-csv-geotech" class="text-lg">📂</span>
+            <span id="icon-csv-geotech" class="text-lg shrink-0">📂</span>
           </div>
           <div class="mt-2 flex items-center justify-between text-[11px]">
-            <span class="font-semibold text-emerald-700">Cliquer ou glisser un .csv</span>
-            <span id="count-csv-geotech" class="font-mono-num text-slate-500">—</span>
+            <span id="cols-csv-geotech" class="font-medium text-emerald-700 truncate">Hole_ID, From, To, Diam, RQD</span>
+            <span id="count-csv-geotech" class="font-mono-num font-bold text-slate-600 shrink-0 ml-1">—</span>
           </div>
         </div>
 
-        <!-- Carte 3 : WIDGET SÉLECTEUR DE SONDAGE (Parmi tous les sondages des CSV) -->
+        <!-- Carte 3 : WIDGET SÉLECTEUR DE SONDAGE -->
         <div class="lg:col-span-6 rounded-xl border border-slate-200 bg-slate-900 text-white p-3.5 flex flex-col justify-between">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -168,13 +173,11 @@
           </div>
 
           <div class="mt-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <!-- Filtre texte instantané quand il y a 50+ sondages dans le CSV -->
             <div class="relative sm:w-44 shrink-0">
-              <input id="hole-search-input" type="text" placeholder="Filtrer (ex: EMI01...)"
+              <input id="hole-search-input" type="text" placeholder="Filtrer (ex: EMI0107)"
                 class="w-full bg-slate-800 text-white placeholder-slate-400 text-xs font-mono-num px-2.5 py-2 rounded-lg border border-slate-700 focus:border-amber-400 outline-none" />
             </div>
 
-            <!-- Menu déroulant principal de tous les sondages -->
             <div class="flex-1 flex items-center gap-1.5">
               <button id="btn-prev-hole" type="button" title="Sondage précédent"
                 class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer">
@@ -191,11 +194,61 @@
           </div>
 
           <div id="active-hole-summary" class="mt-2 text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
-            <span>Prof. finale : <strong class="text-white font-mono-num">251.26 m</strong> • RQD moyen : <strong class="text-emerald-400 font-mono-num">85.4 %</strong></span>
-            <span class="text-slate-400">Astuce : utilisez ◀ / ▶ pour parcourir tous les sondages du CSV</span>
+            <span>Chargement…</span>
           </div>
         </div>
 
+      </div>
+
+      <!-- Alerte intelligente si un CSV Géotech est chargé mais qu'une colonne n'a pas été reconnue -->
+      <div id="csv-warning-banner" class="hidden mt-3 px-3.5 py-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex flex-wrap items-center justify-between gap-2">
+        <span id="csv-warning-text" class="font-medium"></span>
+        <button id="btn-banner-mapper" type="button" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold cursor-pointer">
+          ⚙️ Choisir les colonnes manuellement
+        </button>
+      </div>
+    </section>
+
+    <!-- PANNEAU DE MAPPING MANUEL DES COLONNES CSV (si les en-têtes du CSV sont personnalisés) -->
+    <section id="csv-mapper-drawer" class="hidden bg-white rounded-2xl p-4 border-2 border-sky-400 shadow-md no-print space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">⚙️ Correspondance des colonnes de vos fichiers CSV</h3>
+          <p class="text-xs text-slate-500">Vérifiez ou sélectionnez quelle colonne de votre CSV correspond à chaque donnée (le graphique se met à jour immédiatement).</p>
+        </div>
+        <button id="btn-close-mapper" type="button" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs cursor-pointer">Fermer ✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
+        <!-- Mapping CSV 1 : Litho -->
+        <div class="p-3 rounded-xl bg-sky-50/60 border border-sky-200 space-y-2">
+          <div class="font-extrabold text-sky-900 uppercase tracking-wider text-[11px]">Fichier 1 : Lithologie (<span id="map-litho-fname">non chargé</span>)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Sondage (Hole)</label><select id="map-l-hole" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">De (From m)</label><select id="map-l-from" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">À (To m)</label><select id="map-l-to" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Lithologie</label><select id="map-l-litho" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Stratigraphie</label><select id="map-l-strat" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+          </div>
+        </div>
+
+        <!-- Mapping CSV 2 : Géotech -->
+        <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 space-y-2">
+          <div class="font-extrabold text-emerald-900 uppercase tracking-wider text-[11px]">Fichier 2 : Géotechnique (<span id="map-geo-fname">non chargé</span>)</div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Sondage (Hole)</label><select id="map-g-hole" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">De (From m)</label><select id="map-g-from" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">À (To m)</label><select id="map-g-to" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">Carotte Ø (Diam)</label><select id="map-g-diam" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+            <div><label class="block text-[10px] font-bold text-slate-600 mb-0.5">RQD (% ou m/cm)</label><select id="map-g-rqd" class="w-full p-1.5 rounded border border-slate-300 bg-white"></select></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end">
+        <button id="btn-apply-mapping" type="button" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-extrabold text-xs cursor-pointer">
+          ✅ Appliquer ce mapping et recalculer tous les sondages
+        </button>
       </div>
     </section>
 
@@ -214,4 +267,1853 @@
 
         <div class="flex items-center gap-1.5">
           <label for="input-panel-span" class="font-bold text-slate-600">Mètres / colonne :</label>
-          <input id="input-panel-span" type="number" min="10
+          <input id="input-panel-span" type="number" min="10" max="500" step="5" placeholder="Auto"
+            class="w-20 px-2 py-1 font-mono-num border border-slate-300 rounded-md focus:border-amber-500 outline-none" />
+          <button id="btn-auto-span" type="button" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold cursor-pointer">Auto</button>
+        </div>
+
+        <div class="h-4 w-px bg-slate-200 hidden sm:block"></div>
+
+        <div class="flex items-center gap-1.5">
+          <span class="font-bold text-slate-600">En-tête :</span>
+          <input id="input-meta-project" type="text" value="Beauvoir" placeholder="Projet"
+            class="w-28 px-2 py-1 border border-slate-300 rounded-md text-slate-800 outline-none" />
+          <input id="input-meta-activity" type="text" value="BVR Drilling NEW" placeholder="Activité"
+            class="w-36 px-2 py-1 border border-slate-300 rounded-md text-slate-800 outline-none" />
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <label class="inline-flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer select-none" title="Affiche une étiquette avec flèche pour les veines et petits bancs trop fins">
+          <input id="toggle-thin-callouts" type="checkbox" checked class="w-3.5 h-3.5 rounded text-amber-500" />
+          <span>Étiquettes petits intervalles</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 font-medium text-slate-700 cursor-pointer select-none">
+          <input id="toggle-bar-values" type="checkbox" checked class="w-3.5 h-3.5 rounded text-amber-500" />
+          <span>Valeurs RQD</span>
+        </label>
+        <button id="btn-edit-colors" type="button" class="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold border border-slate-200 cursor-pointer">
+          🎨 Couleurs Litho
+        </button>
+      </div>
+    </section>
+
+    <!-- Tiroir repliable de personnalisation des 9 couleurs Lithologiques officielles -->
+    <section id="color-drawer" class="hidden bg-white rounded-xl p-3 border border-slate-200 shadow-sm no-print">
+      <div class="flex items-center justify-between mb-2">
+        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Palette officielle des 9 Lithologies</span>
+        <button id="btn-reset-colors" type="button" class="text-xs text-sky-700 hover:underline font-semibold cursor-pointer">Réinitialiser les couleurs officielles</button>
+      </div>
+      <div id="litho-color-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-9 gap-2"></div>
+    </section>
+
+    <!-- ZONE DE RENDU DU LOG MULTI-COLONNES -->
+    <div class="bg-white rounded-2xl border border-slate-300 shadow-md overflow-hidden">
+      <div class="bg-slate-900 text-slate-200 px-4 py-2 text-xs flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 no-print font-mono-num">
+        <div class="flex items-center gap-2">
+          <span class="text-[10px] font-sans font-extrabold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">Inspecteur</span>
+          <span id="hover-readout" class="text-slate-300">Survolez une colonne du log pour lire la cote exacte, les petits intervalles et le RQD…</span>
+        </div>
+        <div id="canvas-dim-info" class="text-[11px] text-slate-400">Planche SVG Vectorielle</div>
+      </div>
+
+      <div id="log-scroll-container" class="log-scroll overflow-x-auto overflow-y-auto max-h-[82vh] bg-slate-100/70 p-3 sm:p-5 flex justify-center items-start">
+        <div id="svg-wrapper" class="bg-white shadow-sm border border-slate-200 shrink-0"></div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modale Tableaux & Vérification -->
+  <div id="diag-modal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 no-print">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 bg-slate-50">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Données du sondage <span id="diag-hole" class="text-amber-600 font-mono-num">EMI0101</span></h3>
+          <p class="text-xs text-slate-500">Vérification des intervalles Litho/Strat et des passes Géotech (Carotte Ø &amp; RQD plafonné à 100 %).</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-export-hole-csv" type="button" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold cursor-pointer">
+            ⬇️ Exporter ce sondage en CSV
+          </button>
+          <button id="btn-close-diag" type="button" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-200 font-bold cursor-pointer">✕</button>
+        </div>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-5 text-xs">
+        <div id="diag-log-box" class="bg-slate-900 text-emerald-300 font-mono-num p-3 rounded-xl text-[11px] leading-relaxed whitespace-pre-wrap"></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div>
+            <h4 class="font-bold text-slate-800 uppercase tracking-wider mb-2">Intervalles Lithologie &amp; Stratigraphie</h4>
+            <div class="border border-slate-200 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-700 font-bold sticky top-0">
+                  <tr>
+                    <th class="py-1.5 px-2.5 border-b">De (m)</th>
+                    <th class="py-1.5 px-2.5 border-b">À (m)</th>
+                    <th class="py-1.5 px-2.5 border-b">Litho</th>
+                    <th class="py-1.5 px-2.5 border-b">Strat</th>
+                  </tr>
+                </thead>
+                <tbody id="diag-litho-tbody" class="divide-y divide-slate-100 font-mono-num"></tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h4 class="font-bold text-slate-800 uppercase tracking-wider mb-2">Passes Géotechniques (Carotte Ø &amp; RQD %)</h4>
+            <div class="border border-slate-200 rounded-xl overflow-hidden max-h-64 overflow-y-auto">
+              <table class="w-full text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-700 font-bold sticky top-0">
+                  <tr>
+                    <th class="py-1.5 px-2.5 border-b">De (m)</th>
+                    <th class="py-1.5 px-2.5 border-b">À (m)</th>
+                    <th class="py-1.5 px-2.5 border-b">Carotte Ø</th>
+                    <th class="py-1.5 px-2.5 border-b">RQD (%)</th>
+                  </tr>
+                </thead>
+                <tbody id="diag-runs-tbody" class="divide-y divide-slate-100 font-mono-num"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-xl border border-slate-700 text-xs sm:text-sm font-semibold hidden z-50"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    // =========================================================================
+    // 1. RÉFÉRENTIELS OFFICIELS VERROUILLÉS & COULEURS CONSERVÉES
+    // =========================================================================
+    const DEFAULT_LITHO_COLORS = {
+      TIP:  '#1f2937', // Noir
+      MS:   '#8b5a2b', // Marron
+      WMG:  '#fde047', // Jaune
+      TMG:  '#f472b6', // Rose
+      BMFG: '#86efac', // Vert clair
+      UG:   '#ffffff', // Blanc
+      BFS:  '#fb923c', // Orange
+      BQZ:  '#94a3b8', // Gris moyen
+      VQZ:  '#cbd5e1'  // Gris clair
+    };
+
+    const LITHO_ORDER = ['TIP', 'MS', 'WMG', 'TMG', 'BMFG', 'UG', 'BFS', 'BQZ', 'VQZ'];
+    const LITHO_STYLES = {
+      TIP:  { name: 'Tipped material',                color: DEFAULT_LITHO_COLORS.TIP  },
+      MS:   { name: 'Micaschist',                     color: DEFAULT_LITHO_COLORS.MS   },
+      WMG:  { name: 'White mica granite',             color: DEFAULT_LITHO_COLORS.WMG  },
+      TMG:  { name: 'Two micas granite',              color: DEFAULT_LITHO_COLORS.TMG  },
+      BMFG: { name: 'Black mica feldspathic granite', color: DEFAULT_LITHO_COLORS.BMFG },
+      UG:   { name: 'Undifferentiated granite',       color: DEFAULT_LITHO_COLORS.UG   },
+      BFS:  { name: 'Breccia iron silica',            color: DEFAULT_LITHO_COLORS.BFS  },
+      BQZ:  { name: 'Breccia quartz',                 color: DEFAULT_LITHO_COLORS.BQZ  },
+      VQZ:  { name: 'Vein quartz',                    color: DEFAULT_LITHO_COLORS.VQZ  }
+    };
+    const ALLOWED_LITHOS = new Set(LITHO_ORDER);
+
+    // Stratigraphie & Diamètres : fond 100 % BLANC, aucune couleur dans la colonne ni dans la légende
+    const STRAT_ORDER = ['ND', 'SIO', 'COL', 'BVR'];
+    const ALLOWED_STRATS = new Set(STRAT_ORDER);
+    const ALLOWED_DIAMS  = new Set(['PQ', 'HQ', 'NQ', 'BQ', 'T2', 'WL']);
+
+    function escXml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&apos;');
+    }
+
+    function isColorDark(hex) {
+      const c = (hex || '#ffffff').replace('#', '');
+      if (c.length !== 6) return false;
+      const r = parseInt(c.slice(0, 2), 16);
+      const g = parseInt(c.slice(2, 4), 16);
+      const b = parseInt(c.slice(4, 6), 16);
+      return (0.299 * r + 0.587 * g + 0.114 * b) < 128;
+    }
+
+    // Plafonne tout RQD > 100% à 100% directement (et supporte les décimales 0..1 si le RQD a été exporté en ratio Excel 0.95 -> 95% ?)
+    // Attention : un RQD réel peut valoir 0 ou 1%, donc on ne multiplie pas par 100 sauf si la colonne entière est en ratio (géré à l'import).
+    function clampRqd(rqd) {
+      if (rqd === null || rqd === undefined || isNaN(rqd)) return null;
+      return Math.max(0, Math.min(100, Math.round(rqd)));
+    }
+
+    function getRqdStyle(rqd) {
+      if (rqd === null || rqd === undefined || isNaN(rqd)) return null;
+      const val = clampRqd(rqd);
+      if (val < 25) return { color: '#d93829', label: '< 25',  textDark: false };
+      if (val < 50) return { color: '#f57c35', label: '25–50', textDark: true  };
+      if (val < 75) return { color: '#fed976', label: '50–75', textDark: true  };
+      if (val < 90) return { color: '#99d959', label: '75–90', textDark: true  };
+      return               { color: '#1b8a44', label: '≥ 90',  textDark: false };
+    }
+
+    // =========================================================================
+    // 2. RECONNAISSANCE SOUPLE & ROBUSTE DES VALEURS (LITHOS, STRATS, DIAMÈTRES)
+    // =========================================================================
+    function matchAllowedLitho(rawStr) {
+      if (rawStr === null || rawStr === undefined) return null;
+      const clean = String(rawStr).trim();
+      if (!clean) return null;
+
+      // Recherche d'un code exact même s'il est suivi d'un libellé (ex: "WMG - White mica granite")
+      const token0 = clean.split(/[\s\-–—:/|(]+/)[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (ALLOWED_LITHOS.has(token0)) return token0;
+
+      if (/tipped/i.test(clean)) return 'TIP';
+      if (/mica\s*schist/i.test(clean)) return 'MS';
+      if (/white\s*mica/i.test(clean)) return 'WMG';
+      if (/two\s*mica/i.test(clean)) return 'TMG';
+      if (/black\s*mica/i.test(clean)) return 'BMFG';
+      if (/undiff/i.test(clean)) return 'UG';
+      if (/breccia\s*iron/i.test(clean)) return 'BFS';
+      if (/breccia\s*quartz/i.test(clean)) return 'BQZ';
+      if (/vein\s*quartz/i.test(clean)) return 'VQZ';
+
+      const u = clean.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (ALLOWED_LITHOS.has(u)) return u;
+      if (/^(W+M+[GE0C6Q]?|W+E|WM|WHG|WN[GE6C]|UME|WIMG)$/.test(u)) return 'WMG';
+      if (/^(T+M+[GE0C6Q]|THG|TN[GE6C])$/.test(u)) return 'TMG';
+      if (/^([B8][MN]F[GE0C6Q]?)$/.test(u)) return 'BMFG';
+      if (/^([B8][QO0]Z+2?|[B8][QO0]2)$/.test(u)) return 'BQZ';
+      if (/^([VY][QO0]Z+2?|[VY][QO0]2)$/.test(u)) return 'VQZ';
+      if (/^([B8]F[S5]+)$/.test(u)) return 'BFS';
+      if (/^(T[I1L]P|T1P|TTP)$/.test(u)) return 'TIP';
+      if (/^(M5|M[S5])$/.test(u)) return 'MS';
+      if (/^(U[G6C0])$/.test(u)) return 'UG';
+      return null;
+    }
+
+    function matchAllowedStrat(rawStr) {
+      if (rawStr === null || rawStr === undefined) return null;
+      const clean = String(rawStr).trim();
+      if (!clean) return null;
+
+      const token0 = clean.split(/[\s\-–—:/|(]+/)[0].toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (ALLOWED_STRATS.has(token0)) return token0;
+
+      if (/sioule/i.test(clean)) return 'SIO';
+      if (/colette/i.test(clean)) return 'COL';
+      if (/beauvoir/i.test(clean)) return 'BVR';
+      if (/(not\s*defined|unknown|undefined|^nd$)/i.test(clean)) return 'ND';
+
+      const u = clean.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (ALLOWED_STRATS.has(u)) return u;
+      if (/^([B8]VR|[B8]YR|BVR+)$/.test(u)) return 'BVR';
+      if (/^([S5][I1L][O0])$/.test(u)) return 'SIO';
+      if (/^(C[O0]L|C01)$/.test(u)) return 'COL';
+      if (/^(N[D0O])$/.test(u)) return 'ND';
+      return null;
+    }
+
+    // Reconnaît PQ, HQ, NQ, BQ même écrits sous la forme "HQ3", "PQ (85mm)", "HQ - 63.5 mm", "85", "63.5", etc.
+    function matchKnownDiam(rawStr) {
+      if (rawStr === null || rawStr === undefined) return null;
+      const clean = String(rawStr).trim().toUpperCase();
+      if (!clean || /^(NA|N\/A|NULL|NONE|-+|—)$/.test(clean)) return null;
+
+      if (/\bPQ3?\b/.test(clean) || /^P[QO0]3?/.test(clean)) return 'PQ';
+      if (/\bHQ3?\b/.test(clean) || /^H[QO0]3?/.test(clean)) return 'HQ';
+      if (/\bNQ3?\b/.test(clean) || /^N[QO0]3?/.test(clean)) return 'NQ';
+      if (/\bBQ3?\b/.test(clean) || /^B[QO0]3?/.test(clean)) return 'BQ';
+
+      // Si le diamètre dans le CSV est numérique en mm (diamètre carotte ou trou standard : PQ ~85/122mm, HQ ~63.5/96mm, NQ ~47.6/75.7mm, BQ ~36.5/60mm)
+      const num = parseNum(clean);
+      if (num !== null) {
+        if ((num >= 80 && num <= 90) || (num >= 114 && num <= 126)) return 'PQ';
+        if ((num >= 60 && num <= 68) || (num >= 92 && num <= 100))  return 'HQ';
+        if ((num >= 45 && num <= 52) || (num >= 72 && num <= 79))   return 'NQ';
+        if ((num >= 34 && num <= 40) || (num >= 56 && num <= 62))   return 'BQ';
+      }
+
+      // Si c'est un autre code court propre (ex: T2, 116, etc.), on le garde en majuscules jusqu'à 4 caractères
+      const shortCode = clean.replace(/[^A-Z0-9]/g, '');
+      if (shortCode.length >= 2 && shortCode.length <= 4 && /[A-Z]/.test(shortCode)) {
+        return shortCode;
+      }
+      return null;
+    }
+
+    function parseNum(val) {
+      if (val === null || val === undefined) return null;
+      let s = String(val).trim();
+      if (!s || /^(na|n\/a|null|none|vide|absent|-+|—)$/i.test(s)) return null;
+      s = s.replace(/\s*(m|cm|mm|%|pct)$/i, '').replace(',', '.').trim();
+      const num = parseFloat(s);
+      return Number.isFinite(num) ? num : null;
+    }
+
+    // Réconciliation infaillible des clés de sondage entre CSV Litho et CSV Géotech (ex: "EMI-0107", "emi 0107", "EMI0107" -> clé canonique "EMI0107")
+    function canonicalHoleKey(rawId) {
+      return String(rawId || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    // =========================================================================
+    // 3. MOTEUR D'INGESTION CSV DOUBLE FICHIER AVEC AUTO-DÉTECTION ÉLARGIE + MAPPING MANUEL
+    // =========================================================================
+    const parsedCsvCache = {
+      litho:   null, // { fileName, headers, rows, mapping: { hole, from, to, litho, strat, project, activity } }
+      geotech: null  // { fileName, headers, rows, mapping: { hole, from, to, diam, rqd, project, activity } }
+    };
+
+    const rawStore = {
+      displayNames: new Map(),  // canonicalKey -> joli nom d'affichage (ex: "EMI0107")
+      lithoByHole: new Map(),   // canonicalKey -> Array<{from, to, litho, strat, project, activity}>
+      geotechByHole: new Map()  // canonicalKey -> Array<{from, to, diam, rqdPct, project, activity}>
+    };
+
+    let holesDatabase = new Map();
+    let activeHoleId = '';
+
+    const uiConfig = {
+      numCols: 3,
+      manualPanelSpan: null,
+      projectOverride: 'Beauvoir',
+      activityOverride: 'BVR Drilling NEW',
+      showBarValues: true,
+      showThinCallouts: true
+    };
+
+    function detectCsvDelimiter(sampleLines) {
+      const delims = [';', ',', '\t', '|'];
+      let best = ',', bestScore = -1;
+      const firstLine = sampleLines[0] || '';
+      for (const d of delims) {
+        const c1 = firstLine.split(d).length - 1;
+        if (c1 <= 0) continue;
+        // Vérifie la régularité sur la 2e ligne
+        const c2 = sampleLines[1] ? (sampleLines[1].split(d).length - 1) : c1;
+        const score = (c1 === c2 ? c1 * 10 : c1);
+        if (score > bestScore) { bestScore = score; best = d; }
+      }
+      return best;
+    }
+
+    function splitCsvLine(line, delim) {
+      const out = [];
+      let cur = '', inQ = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') {
+          if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === delim && !inQ) {
+          out.push(cur.trim());
+          cur = '';
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    // Détection souple des colonnes même avec préfixes/suffixes (ex: "Geotech_RQD_pct", "Drilling_Core_Diameter", "Depth From (m)")
+    function autoDetectColumnIndex(headers, candidateMatchers, excludeIndexes = []) {
+      const normHeaders = headers.map(h => h.toLowerCase().trim());
+      for (const rx of candidateMatchers) {
+        for (let i = 0; i < normHeaders.length; i++) {
+          if (excludeIndexes.includes(i)) continue;
+          if (rx.test(normHeaders[i])) return i;
+        }
+      }
+      return -1;
+    }
+
+    // Fallback par inspection du contenu réel des lignes si l'en-tête a un nom inconnu !
+    function guessColumnsFromData(headers, sampleRows, usedIndexes) {
+      const colCount = headers.length;
+      let guessedDiam = -1;
+      let guessedLitho = -1;
+      let guessedStrat = -1;
+
+      for (let c = 0; c < colCount; c++) {
+        if (usedIndexes.includes(c)) continue;
+        let diamHits = 0, lithoHits = 0, stratHits = 0, nonEmpty = 0;
+        for (const row of sampleRows) {
+          const v = (row[c] || '').trim();
+          if (!v) continue;
+          nonEmpty++;
+          const u = v.toUpperCase();
+          if (/^(PQ3?|HQ3?|NQ3?|BQ3?)$/.test(u)) diamHits++;
+          if (ALLOWED_LITHOS.has(u)) lithoHits++;
+          if (ALLOWED_STRATS.has(u)) stratHits++;
+        }
+        if (nonEmpty > 0) {
+          if (guessedDiam === -1 && diamHits / nonEmpty >= 0.35) guessedDiam = c;
+          if (guessedLitho === -1 && lithoHits / nonEmpty >= 0.35) guessedLitho = c;
+          if (guessedStrat === -1 && stratHits / nonEmpty >= 0.35) guessedStrat = c;
+        }
+      }
+      return { guessedDiam, guessedLitho, guessedStrat };
+    }
+
+    function autoMapCsvHeaders(headers, sampleRows) {
+      const hole = autoDetectColumnIndex(headers, [
+        /^(hole|hole_?id|drill_?hole|bhid|dhid|sondage|forage|collar|nom_?sondage|id_?sondage)$/i,
+        /(hole_?id|drill_?hole|bhid|sondage|forage|hole\s*name|hole)/i
+      ]);
+
+      const from = autoDetectColumnIndex(headers, [
+        /^(from|de|depth_?from|from_?m|m_?from|start|debut|début|top)$/i,
+        /(^from\b|\bfrom_?m|\bfrom\s*\(|depth_?from|prof_?de|\bde\s*\(m\)|^de\b)/i
+      ], [hole]);
+
+      const to = autoDetectColumnIndex(headers, [
+        /^(to|a|à|depth_?to|to_?m|m_?to|end|fin|bottom)$/i,
+        /(^to\b|\bto_?m|\bto\s*\(|depth_?to|prof_?a|prof_?à|\ba\s*\(m\)|\bà\s*\(m\)|^à\b)/i
+      ], [hole, from]);
+
+      const project  = autoDetectColumnIndex(headers, [/(project|projet|site)/i], [hole, from, to]);
+      const activity = autoDetectColumnIndex(headers, [/(activity|activite|activité|campaign|campagne)/i], [hole, from, to]);
+
+      let litho = autoDetectColumnIndex(headers, [
+        /^(litho|lithology|lithologie|code_?litho|rock|facies)$/i,
+        /(litho|rock_?code|rock_?type|facies)/i
+      ], [hole, from, to]);
+
+      let strat = autoDetectColumnIndex(headers, [
+        /^(strat|strati|stratigraphy|stratigraphie|code_?strat|formation|unit)$/i,
+        /(strat|formation|unite|unité)/i
+      ], [hole, from, to, litho]);
+
+      let diam = autoDetectColumnIndex(headers, [
+        /^(diam|diameter|core_?diameter|carotte|diametre|diamètre|hole_?size|bit_?size|size)$/i,
+        /(diam|carotte|core_?size|hole_?size|calibre|ø)/i
+      ], [hole, from, to]);
+
+      // Attention : pour RQD, on cherche explicitement "rqd" (et surtout pas "tcr" ou "rec")
+      const rqd = autoDetectColumnIndex(headers, [
+        /^(rqd|rqd_?%|rqd_?pct|rqd_?percent|rqd\s*\(%\))$/i,
+        /rqd.*(%|pct|percent)/i,
+        /\brqd\b|rqd_/i
+      ], [hole, from, to, diam]);
+
+      // Complément par analyse des valeurs réelles si un en-tête est atypique
+      const guessed = guessColumnsFromData(headers, sampleRows, [hole, from, to, rqd]);
+      if (litho === -1 && guessed.guessedLitho !== -1) litho = guessed.guessedLitho;
+      if (strat === -1 && guessed.guessedStrat !== -1) strat = guessed.guessedStrat;
+      if (diam  === -1 && guessed.guessedDiam  !== -1) diam  = guessed.guessedDiam;
+
+      return { hole, from, to, project, activity, litho, strat, diam, rqd };
+    }
+
+    async function parseRawCsvFile(file) {
+      const buffer = await file.arrayBuffer();
+      // Support UTF-8 et fallback Windows-1252 (fréquent sur les exports CSV Excel français avec "À", "Ø", "é")
+      let text = new TextDecoder('utf-8', { fatal: false }).decode(buffer);
+      if (text.includes('\uFFFD')) {
+        text = new TextDecoder('windows-1252').decode(buffer);
+      }
+
+      const rawLines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      // Ignore une éventuelle ligne "sep=;" ajoutée par Excel en ligne 1
+      if (rawLines.length && /^sep=.$/.test(rawLines[0])) rawLines.shift();
+      if (rawLines.length < 2) throw new Error(`Le fichier "${file.name}" ne contient pas de données.`);
+
+      const delim = detectCsvDelimiter(rawLines.slice(0, 5));
+      const headers = splitCsvLine(rawLines[0], delim).map(h =>
+        h.replace(/^\uFEFF/, '').replace(/^["']|["']$/g, '').trim()
+      );
+      const rows = [];
+      for (let i = 1; i < rawLines.length; i++) {
+        const cols = splitCsvLine(rawLines[i], delim).map(c => c.replace(/^["']|["']$/g, '').trim());
+        if (cols.some(Boolean)) rows.push(cols);
+      }
+      const mapping = autoMapCsvHeaders(headers, rows.slice(0, 60));
+      return { fileName: file.name, headers, rows, mapping };
+    }
+
+    async function loadUserCsv(file, targetSlot = 'auto') {
+      const parsed = await parseRawCsvFile(file);
+      const m = parsed.mapping;
+
+      let slot = targetSlot;
+      if (slot === 'auto') {
+        const hasLitho = (m.litho !== -1 || m.strat !== -1);
+        const hasGeo   = (m.rqd !== -1 || m.diam !== -1);
+        if (hasLitho && !hasGeo) slot = 'litho';
+        else if (hasGeo && !hasLitho) slot = 'geotech';
+        else if (/geotech|rqd|diam/i.test(file.name)) slot = 'geotech';
+        else if (/litho|strat|geol/i.test(file.name)) slot = 'litho';
+        else slot = 'both';
+      }
+
+      if (slot === 'litho') {
+        parsedCsvCache.litho = parsed;
+      } else if (slot === 'geotech') {
+        parsedCsvCache.geotech = parsed;
+      } else {
+        parsedCsvCache.litho = parsed;
+        parsedCsvCache.geotech = { ...parsed, mapping: { ...parsed.mapping } };
+      }
+
+      rebuildStoreFromParsedCsvCache();
+      refreshMapperSelectsUI();
+      document.getElementById('btn-open-mapper').classList.remove('hidden');
+      document.getElementById('btn-open-mapper').classList.add('inline-flex');
+    }
+
+    function rebuildStoreFromParsedCsvCache() {
+      rawStore.displayNames.clear();
+      rawStore.lithoByHole.clear();
+      rawStore.geotechByHole.clear();
+
+      const warnings = [];
+
+      // 1) Extraction depuis le CSV Lithologie
+      if (parsedCsvCache.litho) {
+        const { fileName, headers, rows, mapping } = parsedCsvCache.litho;
+        const fallbackHole = fileName.replace(/\.(csv|tsv|txt)$/i, '').toUpperCase();
+
+        if (mapping.from === -1 || mapping.to === -1) {
+          warnings.push(`CSV Litho (${fileName}) : colonnes De/À non détectées.`);
+        } else {
+          for (const cols of rows) {
+            const from = parseNum(cols[mapping.from]);
+            const to   = parseNum(cols[mapping.to]);
+            if (from === null || to === null || to <= from || from < 0) continue;
+
+            const rawHole = (mapping.hole !== -1 && cols[mapping.hole]) ? cols[mapping.hole].trim() : fallbackHole;
+            const hKey = canonicalHoleKey(rawHole);
+            if (!hKey) continue;
+            if (!rawStore.displayNames.has(hKey)) rawStore.displayNames.set(hKey, rawHole.toUpperCase().trim());
+
+            const litho = mapping.litho !== -1 ? matchAllowedLitho(cols[mapping.litho]) : null;
+            const strat = mapping.strat !== -1 ? matchAllowedStrat(cols[mapping.strat]) : null;
+            const project  = (mapping.project !== -1 && cols[mapping.project]) ? cols[mapping.project] : '';
+            const activity = (mapping.activity !== -1 && cols[mapping.activity]) ? cols[mapping.activity] : '';
+
+            if (!rawStore.lithoByHole.has(hKey)) rawStore.lithoByHole.set(hKey, []);
+            rawStore.lithoByHole.get(hKey).push({ from, to, litho, strat, project, activity });
+          }
+        }
+      }
+
+      // 2) Extraction depuis le CSV Géotechnique (Carotte Ø + RQD plafonné à 100%)
+      if (parsedCsvCache.geotech) {
+        const { fileName, headers, rows, mapping } = parsedCsvCache.geotech;
+        const fallbackHole = fileName.replace(/\.(csv|tsv|txt)$/i, '').toUpperCase();
+
+        if (mapping.from === -1 || mapping.to === -1) {
+          warnings.push(`CSV Géotech (${fileName}) : colonnes De/À non détectées.`);
+        } else {
+          if (mapping.rqd === -1) warnings.push(`Colonne RQD non reconnue automatiquement dans "${fileName}".`);
+          if (mapping.diam === -1) warnings.push(`Colonne Carotte Ø (Diamètre) non reconnue automatiquement dans "${fileName}".`);
+
+          const rqdHdr = mapping.rqd !== -1 ? headers[mapping.rqd].toLowerCase() : '';
+          const isRqdLengthCm = /cm/.test(rqdHdr) && !/%|pct|percent/.test(rqdHdr);
+          const isRqdLengthM  = /(\(m\)|_m$|\bm\b)/.test(rqdHdr) && !/%|pct|percent/.test(rqdHdr);
+
+          // Détecte si toute la colonne RQD est stockée en décimal Excel [0..1] (ex: 0.94 au lieu de 94)
+          let rqdMaxObserved = 0, rqdDecimalCount = 0, rqdTotalValid = 0;
+          if (mapping.rqd !== -1 && !isRqdLengthCm && !isRqdLengthM) {
+            for (const cols of rows) {
+              const v = parseNum(cols[mapping.rqd]);
+              if (v !== null && v > 0) {
+                rqdTotalValid++;
+                if (v > rqdMaxObserved) rqdMaxObserved = v;
+                if (v > 0 && v < 1) rqdDecimalCount++;
+              }
+            }
+          }
+          const isExcelRatio0to1 = (rqdTotalValid >= 5 && rqdMaxObserved <= 1.05 && rqdDecimalCount / rqdTotalValid > 0.5);
+
+          for (const cols of rows) {
+            const from = parseNum(cols[mapping.from]);
+            const to   = parseNum(cols[mapping.to]);
+            if (from === null || to === null || to <= from || from < 0) continue;
+
+            const rawHole = (mapping.hole !== -1 && cols[mapping.hole]) ? cols[mapping.hole].trim() : fallbackHole;
+            const hKey = canonicalHoleKey(rawHole);
+            if (!hKey) continue;
+            if (!rawStore.displayNames.has(hKey)) rawStore.displayNames.set(hKey, rawHole.toUpperCase().trim());
+
+            const diam = mapping.diam !== -1 ? matchKnownDiam(cols[mapping.diam]) : null;
+            let rawRqd = mapping.rqd !== -1 ? parseNum(cols[mapping.rqd]) : null;
+            let rqdPct = null;
+
+            if (rawRqd !== null) {
+              const runLenM = to - from;
+              if (isRqdLengthCm && runLenM > 0) {
+                rqdPct = clampRqd((rawRqd / (runLenM * 100)) * 100);
+              } else if (isRqdLengthM && runLenM > 0) {
+                rqdPct = clampRqd((rawRqd / runLenM) * 100);
+              } else if (isExcelRatio0to1) {
+                rqdPct = clampRqd(rawRqd * 100);
+              } else {
+                rqdPct = clampRqd(rawRqd); // Toute valeur > 100 devient 100 !
+              }
+            }
+
+            const project  = (mapping.project !== -1 && cols[mapping.project]) ? cols[mapping.project] : '';
+            const activity = (mapping.activity !== -1 && cols[mapping.activity]) ? cols[mapping.activity] : '';
+
+            if (!rawStore.geotechByHole.has(hKey)) rawStore.geotechByHole.set(hKey, []);
+            rawStore.geotechByHole.get(hKey).push({ from, to, diam, rqdPct, project, activity });
+          }
+        }
+      }
+
+      const banner = document.getElementById('csv-warning-banner');
+      if (warnings.length) {
+        document.getElementById('csv-warning-text').textContent = '⚠️ ' + warnings.join(' ');
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      rebuildHolesDatabaseFromStore();
+      updateCsvCardsUI();
+    }
+
+    // Construit une piste propre en FUSIONNANT les passes consécutives de même code (évite l'empilement de 40 boîtes WMG identiques qui masquaient les petites veines !)
+    function buildCleanTrack(rawIntervals, propName, maxDepth, mergeAdjacentSame = true) {
+      if (!rawIntervals || !rawIntervals.length) {
+        return [{ from: 0, to: maxDepth, [propName]: null }];
+      }
+      const sorted = [...rawIntervals]
+        .filter(x => x.to > x.from)
+        .sort((a, b) => (a.from !== b.from ? a.from - b.from : (a.to - a.from) - (b.to - b.from)));
+
+      const filled = [];
+      let cursor = 0;
+
+      for (const seg of sorted) {
+        const origSpan = seg.to - seg.from;
+        let f = Number(seg.from.toFixed(2));
+        const t = Number(seg.to.toFixed(2));
+        if (t <= cursor + 0.005) continue;
+
+        // Si un petit intervalle chevauche légèrement le bloc précédent, on coupe proprement le bloc précédent pour laisser la place au petit intervalle !
+        if (f < cursor && filled.length > 0 && origSpan < 5.0) {
+          const prev = filled[filled.length - 1];
+          if (prev.to > f && f > prev.from + 0.02) {
+            prev.to = f;
+            cursor = f;
+          } else {
+            f = cursor;
+          }
+        } else if (f < cursor) {
+          f = cursor;
+        }
+
+        if (t <= f) continue;
+
+        if (f > cursor + 0.05) {
+          filled.push({ from: cursor, to: f, [propName]: null });
+        }
+
+        const val = seg[propName] ?? null;
+        const last = filled[filled.length - 1];
+        if (mergeAdjacentSame && last && last[propName] === val && Math.abs(last.to - f) <= 0.08) {
+          last.to = t;
+        } else {
+          filled.push({ from: f, to: t, [propName]: val });
+        }
+        cursor = t;
+      }
+
+      if (cursor < maxDepth - 0.05) {
+        filled.push({ from: cursor, to: maxDepth, [propName]: null });
+      }
+      return filled;
+    }
+
+    function rebuildHolesDatabaseFromStore() {
+      const allKeys = new Set([
+        ...rawStore.lithoByHole.keys(),
+        ...rawStore.geotechByHole.keys()
+      ]);
+
+      const nextDb = new Map();
+      const sortedKeys = [...allKeys].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+
+      for (const hKey of sortedKeys) {
+        const displayId = rawStore.displayNames.get(hKey) || hKey;
+        const lRows = rawStore.lithoByHole.get(hKey) || [];
+        const gRows = rawStore.geotechByHole.get(hKey) || [];
+
+        let maxDepth = 0;
+        let project = '';
+        let activity = '';
+
+        lRows.forEach(r => {
+          if (r.to > maxDepth) maxDepth = r.to;
+          if (!project && r.project) project = r.project;
+          if (!activity && r.activity) activity = r.activity;
+        });
+        gRows.forEach(r => {
+          if (r.to > maxDepth) maxDepth = r.to;
+          if (!project && r.project) project = r.project;
+          if (!activity && r.activity) activity = r.activity;
+        });
+
+        if (maxDepth <= 0) maxDepth = 10;
+
+        // Fusionne les blocs consécutifs identiques (ex: WMG + WMG) pour que seuls les VRAIS contacts et les PETITS INTERVALLES ressortent nettement !
+        const lithology = buildCleanTrack(
+          lRows.map(r => ({ from: r.from, to: r.to, code: r.litho })),
+          'code',
+          maxDepth,
+          true
+        );
+
+        const stratigraphy = buildCleanTrack(
+          lRows.map(r => ({ from: r.from, to: r.to, code: r.strat })),
+          'code',
+          maxDepth,
+          true
+        );
+
+        const diameters = buildCleanTrack(
+          gRows.filter(r => r.diam).map(r => ({ from: r.from, to: r.to, diam: r.diam })),
+          'diam',
+          maxDepth,
+          true
+        );
+
+        const runs = [...gRows]
+          .filter(r => r.to > r.from)
+          .sort((a, b) => a.from - b.from)
+          .map(r => ({
+            from: Number(r.from.toFixed(2)),
+            to: Number(r.to.toFixed(2)),
+            diam: r.diam || null,
+            rqdPct: clampRqd(r.rqdPct)
+          }));
+
+        const rqdValidCount = runs.filter(r => r.rqdPct !== null).length;
+        const diamValidCount = gRows.filter(r => r.diam !== null).length;
+
+        nextDb.set(displayId, {
+          meta: {
+            holeId: displayId,
+            project: project || uiConfig.projectOverride || 'Beauvoir',
+            activity: activity || uiConfig.activityOverride || 'BVR Drilling NEW',
+            exportDate: new Date().toLocaleDateString('fr-FR'),
+            methodLabel: 'Carottage (CORE)',
+            maxDepth: Number(maxDepth.toFixed(2)),
+            sourceLabel: `CSV (${parsedCsvCache.litho?.fileName || 'sans litho'} + ${parsedCsvCache.geotech?.fileName || 'sans géotech'})`
+          },
+          lithology,
+          stratigraphy,
+          diameters,
+          runs,
+          diagLog:
+            `Sondage : ${displayId} (Clé normalisée : ${hKey} • Prof. finale : ${maxDepth.toFixed(2)} m)\n` +
+            `CSV Lithologie : ${parsedCsvCache.litho?.fileName || 'Non chargé'} -> ${lRows.length} lignes lues (${lithology.length} intervalles distincts)\n` +
+            `CSV Géotechnique : ${parsedCsvCache.geotech?.fileName || 'Non chargé'} -> ${gRows.length} passes lues (${diamValidCount} avec Carotte Ø, ${rqdValidCount} avec RQD %)`
+        });
+      }
+
+      holesDatabase = nextDb;
+      refreshHoleSelectorWidget();
+    }
+
+    // =========================================================================
+    // 4. INTERFACE DU MAPPER MANUEL DE COLONNES CSV
+    // =========================================================================
+    function fillSelectWithHeaders(selectId, headers, selectedIdx, allowNone = true) {
+      const sel = document.getElementById(selectId);
+      sel.innerHTML = '';
+      if (allowNone) {
+        const noneOpt = document.createElement('option');
+        noneOpt.value = '-1';
+        noneOpt.textContent = '— (Aucune) —';
+        sel.appendChild(noneOpt);
+      }
+      headers.forEach((h, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `${h || `Col ${idx + 1}`}`;
+        if (idx === selectedIdx) opt.selected = true;
+        sel.appendChild(opt);
+      });
+      if (selectedIdx === -1 && allowNone) sel.value = '-1';
+    }
+
+    function refreshMapperSelectsUI() {
+      if (parsedCsvCache.litho) {
+        const { fileName, headers, mapping } = parsedCsvCache.litho;
+        document.getElementById('map-litho-fname').textContent = fileName;
+        fillSelectWithHeaders('map-l-hole',  headers, mapping.hole);
+        fillSelectWithHeaders('map-l-from',  headers, mapping.from, false);
+        fillSelectWithHeaders('map-l-to',    headers, mapping.to, false);
+        fillSelectWithHeaders('map-l-litho', headers, mapping.litho);
+        fillSelectWithHeaders('map-l-strat', headers, mapping.strat);
+      }
+      if (parsedCsvCache.geotech) {
+        const { fileName, headers, mapping } = parsedCsvCache.geotech;
+        document.getElementById('map-geo-fname').textContent = fileName;
+        fillSelectWithHeaders('map-g-hole', headers, mapping.hole);
+        fillSelectWithHeaders('map-g-from', headers, mapping.from, false);
+        fillSelectWithHeaders('map-g-to',   headers, mapping.to, false);
+        fillSelectWithHeaders('map-g-diam', headers, mapping.diam);
+        fillSelectWithHeaders('map-g-rqd',  headers, mapping.rqd);
+      }
+    }
+
+    function applyManualMappingFromUI() {
+      if (parsedCsvCache.litho) {
+        parsedCsvCache.litho.mapping.hole  = Number(document.getElementById('map-l-hole').value);
+        parsedCsvCache.litho.mapping.from  = Number(document.getElementById('map-l-from').value);
+        parsedCsvCache.litho.mapping.to    = Number(document.getElementById('map-l-to').value);
+        parsedCsvCache.litho.mapping.litho = Number(document.getElementById('map-l-litho').value);
+        parsedCsvCache.litho.mapping.strat = Number(document.getElementById('map-l-strat').value);
+      }
+      if (parsedCsvCache.geotech) {
+        parsedCsvCache.geotech.mapping.hole = Number(document.getElementById('map-g-hole').value);
+        parsedCsvCache.geotech.mapping.from = Number(document.getElementById('map-g-from').value);
+        parsedCsvCache.geotech.mapping.to   = Number(document.getElementById('map-g-to').value);
+        parsedCsvCache.geotech.mapping.diam = Number(document.getElementById('map-g-diam').value);
+        parsedCsvCache.geotech.mapping.rqd  = Number(document.getElementById('map-g-rqd').value);
+      }
+      rebuildStoreFromParsedCsvCache();
+      showToast('Colonnes mises à jour avec succès !');
+    }
+
+    // =========================================================================
+    // 5. DONNÉES DE DÉMONSTRATION MULTI-SONDAGES AU DÉMARRAGE
+    // =========================================================================
+    function loadDemoMultiHoles() {
+      parsedCsvCache.litho = null;
+      parsedCsvCache.geotech = null;
+      rawStore.displayNames.clear();
+      rawStore.lithoByHole.clear();
+      rawStore.geotechByHole.clear();
+      document.getElementById('csv-warning-banner').classList.add('hidden');
+      document.getElementById('csv-mapper-drawer').classList.add('hidden');
+      document.getElementById('btn-open-mapper').classList.add('hidden');
+
+      const emi0101Litho = [
+        [0, 26.8, 'TIP', 'ND'],
+        [26.8, 32.2, 'MS', 'SIO'], [32.2, 33.4, 'UG', 'ND'],  [33.4, 35.1, 'MS', 'SIO'],
+        [35.1, 37.8, 'UG', 'ND'],  [37.8, 44.1, 'MS', 'SIO'], [44.1, 45.4, 'UG', 'ND'],
+        [45.4, 46.2, 'VQZ', 'ND'], [46.2, 47.6, 'MS', 'SIO'], [47.6, 48.3, 'VQZ', 'ND'],
+        [48.3, 51.6, 'BMFG', 'ND'], [51.6, 53.8, 'WMG', 'BVR'], [53.8, 55.8, 'VQZ', 'ND'],
+        [55.8, 57.3, 'WMG', 'BVR'], [57.3, 87.8, 'BMFG', 'ND'], [87.8, 89.2, 'WMG', 'BVR'],
+        [89.2, 90.4, 'BMFG', 'ND'], [90.4, 100.8, 'WMG', 'BVR'], [100.8, 113.2, 'UG', 'BVR'],
+        [113.2, 114.6, 'BQZ', 'ND'], [114.6, 115.8, 'UG', 'BVR'], [115.8, 117.6, 'WMG', 'BVR'],
+        [117.6, 118.6, 'VQZ', 'ND'], [118.6, 122.4, 'WMG', 'BVR'], [122.4, 126.8, 'BMFG', 'ND'],
+        [126.8, 136.2, 'WMG', 'BVR'], [136.2, 152.6, 'BMFG', null], [152.6, 153.8, 'TMG', 'COL'],
+        [153.8, 179.8, 'BMFG', 'ND'], [179.8, 181.2, null, null], [181.2, 187.4, 'BMFG', 'ND'],
+        [187.4, 189.2, 'BQZ', 'ND'], [189.2, 191.8, 'WMG', 'BVR'], [191.8, 194.2, 'BMFG', 'ND'],
+        [194.2, 200.4, 'BMFG', 'BVR'], [200.4, 204.6, 'BQZ', 'ND'], [204.6, 206.4, 'WMG', 'BVR'],
+        [206.4, 208.6, 'BQZ', 'ND'], [208.6, 216.6, 'WMG', 'BVR'], [216.6, 218.5, 'VQZ', 'ND'],
+        [218.5, 225.2, 'WMG', 'BVR'], [225.2, 227.2, 'BMFG', 'ND'], [227.2, 238.8, 'WMG', 'BVR'],
+        [238.8, 239.6, 'BFS', 'ND'], [239.6, 243.8, 'WMG', 'BVR'], [243.8, 244.6, 'BQZ', 'ND'],
+        [244.6, 251.26, 'WMG', 'BVR']
+      ];
+
+      const emi0101Runs = [
+        [0, 26.8, 'PQ', null],
+        [26.8, 28.2, 'PQ', 39], [28.2, 29.2, 'PQ', 12], [29.2, 32.2, 'PQ', 75], [32.2, 33.8, 'PQ', 49],
+        [33.8, 35.4, 'PQ', 19], [35.4, 37.0, 'PQ', 53], [37.0, 38.6, 'PQ', 67], [38.6, 40.1, 'PQ', 45],
+        [40.1, 41.0, 'PQ', 68], [41.0, 41.6, 'PQ', 100], [41.6, 43.0, 'PQ', 70], [43.0, 44.4, 'PQ', 77],
+        [44.4, 45.8, 'PQ', 61], [45.8, 47.4, 'PQ', 56], [47.4, 49.0, 'PQ', 83], [49.0, 50.1, 'PQ', 90],
+        [50.1, 51.1, 'HQ', 89], [51.1, 55.6, 'HQ', 89], [55.6, 60.1, 'HQ', 88], [60.1, 64.6, 'HQ', 97],
+        [64.6, 66.1, 'HQ', 94], [66.1, 70.5, 'HQ', 96], [70.5, 75.1, 'HQ', 96], [75.1, 79.6, 'HQ', 100],
+        [79.6, 84.1, 'HQ', 98], [84.1, 89.0, 'HQ', 86], [89.0, 93.8, 'HQ', 55], [93.8, 98.0, 'HQ', 16],
+        [98.0, 101.4, 'HQ', 48], [101.4, 107.2, 'HQ', 6], [107.2, 113.1, 'HQ', null],
+        [113.1, 114.7, 'HQ', 33], [114.7, 115.9, 'HQ', null], [115.9, 116.8, 'HQ', 99], [116.8, 117.5, 'HQ', 94],
+        [117.5, 119.8, 'HQ', 46], [119.8, 125.0, 'HQ', 95], [125.0, 128.3, 'HQ', 93], [128.3, 133.5, 'HQ', 89],
+        [133.5, 139.5, 'HQ', 91], [139.5, 141.0, 'HQ', 99], [141.0, 144.3, 'HQ', 88],
+        [144.3, 147.3, 'HQ', 94], [147.3, 156.0, 'HQ', 100], [156.0, 158.4, 'HQ', 95], [158.4, 171.0, 'HQ', 100],
+        [171.0, 176.0, 'HQ', 87], [176.0, 180.8, 'HQ', 89], [180.8, 182.2, 'HQ', 23], [182.2, 184.8, 'HQ', 37],
+        [184.8, 188.5, 'HQ', 76], [188.5, 191.2, 'HQ', 90], [191.2, 192.7, 'HQ', 95],
+        [192.7, 193.9, 'HQ', 92], [193.9, 198.3, 'HQ', 77], [198.3, 200.1, 'HQ', 59],
+        [200.1, 205.1, 'HQ', 91], [205.1, 208.1, 'HQ', 28], [208.1, 211.6, 'HQ', 64],
+        [211.6, 213.5, 'HQ', 93], [213.5, 217.0, 'HQ', 91], [217.0, 219.4, 'HQ', 92],
+        [219.4, 220.1, 'HQ', 100], [220.1, 223.8, 'HQ', 84], [223.8, 228.9, 'HQ', 94],
+        [228.9, 233.9, 'HQ', 95], [233.9, 238.9, 'HQ', 84], [238.9, 241.4, 'HQ', 92],
+        [241.4, 244.4, 'HQ', 100], [244.4, 248.9, 'HQ', 92], [248.9, 251.26, 'HQ', 96]
+      ];
+
+      const registerPreset = (id, maxD, lithoArr, runsArr) => {
+        holesDatabase.set(id, {
+          meta: {
+            holeId: id,
+            project: 'Beauvoir',
+            activity: 'BVR Drilling NEW',
+            exportDate: '08/12/2026',
+            methodLabel: 'Carottage (CORE)',
+            maxDepth: maxD,
+            sourceLabel: 'Exemples préchargés'
+          },
+          lithology: buildCleanTrack(lithoArr.map(([from, to, code]) => ({ from, to, code })), 'code', maxD, true),
+          stratigraphy: buildCleanTrack(lithoArr.map(([from, to, , st]) => ({ from, to, code: st })), 'code', maxD, true),
+          diameters: buildCleanTrack(runsArr.map(([from, to, diam]) => ({ from, to, diam })), 'diam', maxD, true),
+          runs: runsArr.map(([from, to, diam, rqdPct]) => ({ from, to, diam, rqdPct: clampRqd(rqdPct) })),
+          diagLog: `Exemple de démonstration ${id} (0 – ${maxD} m). Chargez vos 2 CSV en haut pour afficher tous vos sondages.`
+        });
+      };
+
+      holesDatabase.clear();
+      registerPreset('EMI0101', 251.26, emi0101Litho, emi0101Runs);
+      registerPreset('EMI0105', 322.0, [
+        [0, 2.0, 'TIP', 'ND'], [2.0, 88.8, 'MS', 'SIO'], [88.8, 89.5, 'UG', 'ND'],
+        [89.5, 102.9, 'MS', 'SIO'], [102.9, 103.7, 'VQZ', 'ND'], [103.7, 144.8, 'MS', 'SIO'],
+        [144.8, 175.8, 'WMG', 'BVR'], [175.8, 176.6, 'VQZ', 'ND'], [176.6, 228.5, 'WMG', 'BVR'],
+        [228.5, 229.3, 'BQZ', 'ND'], [229.3, 234.0, 'WMG', 'BVR'], [234.0, 234.8, 'BFS', 'ND'],
+        [234.8, 322.0, 'WMG', 'BVR']
+      ], Array.from({ length: 80 }, (_, i) => {
+        const f = Number((i * 4.025).toFixed(2)), t = Number(((i + 1) * 4.025).toFixed(2));
+        return [f, t, f < 87 ? 'PQ' : 'HQ', f < 8 ? null : (f < 145 ? Math.round(55 + 30 * Math.sin(i)) : 96)];
+      }));
+      registerPreset('EMI0112', 501.0, [
+        [0, 5.5, 'TIP', 'ND'], [5.5, 74.0, 'WMG', 'BVR'], [74.0, 74.8, 'BQZ', 'ND'], [74.8, 501.0, 'WMG', 'BVR']
+      ], Array.from({ length: 100 }, (_, i) => {
+        const f = Number((i * 5.01).toFixed(2)), t = Number(((i + 1) * 5.01).toFixed(2));
+        return [f, t, f < 10 ? 'PQ' : 'HQ', i < 2 ? null : (i === 64 ? 18 : 98)];
+      }));
+      registerPreset('EMI0113', 301.0, [
+        [0, 147.2, 'WMG', 'BVR'], [147.2, 148.0, 'BFS', 'ND'], [148.0, 301.0, 'WMG', 'BVR']
+      ], Array.from({ length: 90 }, (_, i) => {
+        const f = Number((i * 3.344).toFixed(2)), t = Number(((i + 1) * 3.344).toFixed(2));
+        return [f, t, f < 21 ? 'PQ' : 'HQ', f < 17 ? null : (Math.abs(f - 147) < 4 ? 65 : 99)];
+      }));
+
+      activeHoleId = 'EMI0101';
+      updateCsvCardsUI();
+      refreshHoleSelectorWidget();
+    }
+
+    // =========================================================================
+    // 6. CARTES CSV & SÉLECTEUR DE SONDAGE
+    // =========================================================================
+    function updateCsvCardsUI() {
+      const lCard = document.getElementById('card-csv-litho');
+      const gCard = document.getElementById('card-csv-geotech');
+
+      if (parsedCsvCache.litho) {
+        const { fileName, headers, mapping } = parsedCsvCache.litho;
+        lCard.className = 'lg:col-span-3 rounded-xl border-2 border-sky-500 bg-sky-50/70 p-3 flex flex-col justify-between transition cursor-pointer';
+        document.getElementById('status-csv-litho').textContent = fileName;
+        document.getElementById('icon-csv-litho').textContent = '✅';
+        const lColName = mapping.litho !== -1 ? headers[mapping.litho] : '⚠️ Litho?';
+        const sColName = mapping.strat !== -1 ? headers[mapping.strat] : '⚠️ Strat?';
+        document.getElementById('cols-csv-litho').textContent = `${lColName} • ${sColName}`;
+        document.getElementById('count-csv-litho').textContent = `${rawStore.lithoByHole.size} sond.`;
+      } else {
+        lCard.className = 'lg:col-span-3 rounded-xl border-2 border-dashed border-slate-300 hover:border-sky-400 bg-slate-50/70 p-3 flex flex-col justify-between transition cursor-pointer';
+        document.getElementById('status-csv-litho').textContent = 'Cliquer pour choisir le CSV Litho';
+        document.getElementById('icon-csv-litho').textContent = '📂';
+        document.getElementById('cols-csv-litho').textContent = 'Hole_ID, From, To, Litho, Strat';
+        document.getElementById('count-csv-litho').textContent = '—';
+      }
+
+      if (parsedCsvCache.geotech) {
+        const { fileName, headers, mapping } = parsedCsvCache.geotech;
+        gCard.className = 'lg:col-span-3 rounded-xl border-2 border-emerald-500 bg-emerald-50/70 p-3 flex flex-col justify-between transition cursor-pointer';
+        document.getElementById('status-csv-geotech').textContent = fileName;
+        document.getElementById('icon-csv-geotech').textContent = '✅';
+        const dColName = mapping.diam !== -1 ? headers[mapping.diam] : '⚠️ Ø non trouvé';
+        const rColName = mapping.rqd  !== -1 ? headers[mapping.rqd]  : '⚠️ RQD non trouvé';
+        document.getElementById('cols-csv-geotech').textContent = `${dColName} • ${rColName}`;
+        document.getElementById('count-csv-geotech').textContent = `${rawStore.geotechByHole.size} sond.`;
+      } else {
+        gCard.className = 'lg:col-span-3 rounded-xl border-2 border-dashed border-slate-300 hover:border-emerald-400 bg-slate-50/70 p-3 flex flex-col justify-between transition cursor-pointer';
+        document.getElementById('status-csv-geotech').textContent = 'Cliquer pour choisir le CSV Géotech';
+        document.getElementById('icon-csv-geotech').textContent = '📂';
+        document.getElementById('cols-csv-geotech').textContent = 'Hole_ID, From, To, Diam, RQD';
+        document.getElementById('count-csv-geotech').textContent = '—';
+      }
+    }
+
+    function refreshHoleSelectorWidget() {
+      const searchVal = (document.getElementById('hole-search-input').value || '').trim().toUpperCase();
+      const selectEl  = document.getElementById('hole-select');
+      const allIds    = [...holesDatabase.keys()];
+
+      const filteredIds = searchVal
+        ? allIds.filter(id => id.toUpperCase().includes(searchVal))
+        : allIds;
+
+      document.getElementById('holes-total-pill').textContent =
+        `${allIds.length} sondage${allIds.length > 1 ? 's' : ''} disponible${allIds.length > 1 ? 's' : ''}`;
+
+      selectEl.innerHTML = '';
+      if (!filteredIds.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = 'Aucun sondage ne correspond au filtre';
+        selectEl.appendChild(opt);
+        return;
+      }
+
+      if (!activeHoleId || !filteredIds.includes(activeHoleId)) {
+        activeHoleId = filteredIds[0];
+      }
+
+      filteredIds.forEach(id => {
+        const ds = holesDatabase.get(id);
+        const rqdCnt = ds.runs.filter(r => r.rqdPct !== null).length;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.selected = (id === activeHoleId);
+        opt.textContent = `${id}  (0 – ${ds.meta.maxDepth.toFixed(1)} m  •  ${ds.lithology.length} litho / ${rqdCnt} RQD)`;
+        selectEl.appendChild(opt);
+      });
+
+      selectHole(activeHoleId);
+    }
+
+    function selectHole(holeId) {
+      if (!holesDatabase.has(holeId)) return;
+      activeHoleId = holeId;
+      const ds = holesDatabase.get(holeId);
+
+      document.getElementById('hole-select').value = holeId;
+      document.getElementById('hdr-hole').textContent = holeId;
+      document.getElementById('hdr-project').textContent = `Projet ${uiConfig.projectOverride || ds.meta.project}`;
+      document.getElementById('hdr-source-badge').textContent = ds.meta.sourceLabel;
+      document.getElementById('hdr-depth-badge').textContent = `0 – ${ds.meta.maxDepth.toFixed(1)} m`;
+
+      let lenSum = 0, rqdWeighted = 0, rqdPasses = 0;
+      ds.runs.forEach(r => {
+        if (r.rqdPct !== null && !isNaN(r.rqdPct)) {
+          const l = Math.max(0.05, r.to - r.from);
+          lenSum += l;
+          rqdWeighted += l * clampRqd(r.rqdPct);
+          rqdPasses++;
+        }
+      });
+      const avgRqd = lenSum > 0 ? `${(rqdWeighted / lenSum).toFixed(1)} %` : 'Aucune passe RQD';
+      const activeDiams = [...new Set(ds.diameters.map(d => d.diam).filter(Boolean))];
+
+      document.getElementById('active-hole-summary').innerHTML = `
+        <span>Prof. finale : <strong class="text-white font-mono-num">${ds.meta.maxDepth.toFixed(2)} m</strong> • RQD moyen : <strong class="text-emerald-400 font-mono-num">${avgRqd}</strong> • Ø : <strong class="text-sky-300">${activeDiams.length ? activeDiams.join(', ') : '—'}</strong></span>
+        <span class="text-slate-400">${ds.lithology.length} intervalles litho • ${rqdPasses} passes RQD</span>
+      `;
+
+      populateDiagnosticModal(ds);
+      renderMultiPanelLogSVG(ds);
+    }
+
+    function populateDiagnosticModal(ds) {
+      document.getElementById('diag-hole').textContent = ds.meta.holeId;
+      document.getElementById('diag-log-box').textContent = ds.diagLog;
+
+      document.getElementById('diag-litho-tbody').innerHTML = ds.lithology.map(l => {
+        const mid = (l.from + l.to) / 2;
+        const st = ds.stratigraphy.find(s => mid >= s.from && mid <= s.to);
+        return `
+          <tr>
+            <td class="py-1 px-2.5">${l.from.toFixed(2)}</td>
+            <td class="py-1 px-2.5">${l.to.toFixed(2)}</td>
+            <td class="py-1 px-2.5 font-bold">${l.code ? escXml(l.code) : '<span class="text-slate-400 italic">sans code</span>'}</td>
+            <td class="py-1 px-2.5">${st && st.code ? escXml(st.code) : '<span class="text-slate-400 italic">sans code</span>'}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('diag-runs-tbody').innerHTML = ds.runs.map(r => {
+        const val = clampRqd(r.rqdPct);
+        return `
+          <tr>
+            <td class="py-1 px-2.5">${r.from.toFixed(2)}</td>
+            <td class="py-1 px-2.5">${r.to.toFixed(2)}</td>
+            <td class="py-1 px-2.5">${escXml(r.diam || '—')}</td>
+            <td class="py-1 px-2.5 font-bold">${val !== null ? `${val}%` : '<span class="text-slate-400">—</span>'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. RENDU SVG HAUTE-CLARTÉ :
+    //    - SANS TCR
+    //    - STRAT & CAROTTE Ø EN BLANC (ET RETIRÉS DE LA LÉGENDE)
+    //    - RQD MAX 100 % (SANS ZONE "> 100 À VÉRIFIER")
+    //    - PETITS INTERVALLES GARANTIS VISIBLES EN SURCOUCHE + ÉTIQUETTES DÉPORTÉES
+    // =========================================================================
+    function chooseNicePanelSpan(maxDepth, numCols) {
+      if (uiConfig.manualPanelSpan && uiConfig.manualPanelSpan >= 10) {
+        return uiConfig.manualPanelSpan;
+      }
+      const raw = maxDepth / numCols;
+      if (raw <= 120) return Math.ceil(raw / 5) * 5;
+      return Math.ceil(raw / 10) * 10;
+    }
+
+    function renderMultiPanelLogSVG(ds) {
+      const wrapper = document.getElementById('svg-wrapper');
+      const { meta, lithology, stratigraphy, diameters, runs } = ds;
+
+      const numCols   = Math.max(1, Math.min(4, Number(uiConfig.numCols) || 3));
+      const maxDepth  = Math.max(5, meta.maxDepth);
+      const panelSpan = chooseNicePanelSpan(maxDepth, numCols);
+
+      // Géométrie d'un panneau (SANS TCR, avec gouttière dédiée aux étiquettes des petits intervalles litho)
+      const subCols = {
+        profEnd:   42,                  // Graduation Prof. (m)
+        litho:     { x: 50,  w: 76 },   // Colonne Litho élargie pour lisibilité maximale des petits bancs
+        strat:     { x: 126, w: 58 },   // Colonne Strat (blanche)
+        diam:      { x: 190, w: 50 },   // Colonne Carotte Ø (blanche)
+        rqd:       { x: 248, w: 124 }   // Colonne RQD (%) (0 à 100%)
+      };
+      const panelW   = 382;
+      const panelGap = 40;
+      const marginL  = 28;
+      const marginR  = 28;
+
+      const plotTop   = 114;
+      const plotH     = 820; // Hauteur augmentée pour mieux aérer les sondages profonds (500-600 m)
+      const legendTop = plotTop + plotH + 34;
+      const footerH   = 118;
+
+      const W = Math.max(960, marginL + numCols * panelW + (numCols - 1) * panelGap + marginR);
+      const H = plotTop + plotH + footerH;
+
+      const projectTitle  = uiConfig.projectOverride || meta.project || 'Beauvoir';
+      const activityTitle = uiConfig.activityOverride || meta.activity || 'BVR Drilling NEW';
+
+      let svg = `<svg id="multi-panel-svg" xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="font-family:'Inter',-apple-system,BlinkMacSystemFont,Arial,sans-serif; background:#ffffff; user-select:none;">`;
+
+      svg += `<defs>`;
+      svg += `<pattern id="pat-nocode" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="8" height="8" fill="#f8fafc"/>
+        <line x1="0" y1="0" x2="0" y2="8" stroke="#94a3b8" stroke-width="1.4"/>
+      </pattern>`;
+      for (let p = 0; p < numCols; p++) {
+        const px = marginL + p * (panelW + panelGap);
+        svg += `<clipPath id="clip-panel-${p}"><rect x="${px}" y="${plotTop}" width="${panelW}" height="${plotH}"/></clipPath>`;
+      }
+      svg += `</defs>`;
+
+      svg += `<rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`;
+
+      // En-tête aligné à gauche
+      svg += `<text x="${marginL + 8}" y="38" font-size="21" font-weight="800" fill="#0f172a">Log de sondage ${escXml(meta.holeId)} — Projet ${escXml(projectTitle)}</text>`;
+      const subHeader = `Activité : ${activityTitle}   |   Export du ${meta.exportDate || new Date().toLocaleDateString('fr-FR')}   |   ${meta.methodLabel || 'Carottage (CORE)'}`;
+      svg += `<text x="${marginL + 8}" y="62" font-size="12" font-weight="400" fill="#475569">${escXml(subHeader)}</text>`;
+
+      const majorTickStep = panelSpan <= 35 ? 2 : (panelSpan <= 120 ? 5 : (panelSpan <= 250 ? 10 : 20));
+      const minorTickStep = majorTickStep >= 10 ? 2 : 1;
+
+      const panelsMetaForHover = [];
+
+      for (let p = 0; p < numCols; p++) {
+        const px = marginL + p * (panelW + panelGap);
+        const pStart = p * panelSpan;
+        const pEnd   = (p + 1) * panelSpan;
+        const holeEndInPanel = Math.min(pEnd, maxDepth);
+        const yOf = (d) => plotTop + ((d - pStart) / panelSpan) * plotH;
+
+        panelsMetaForHover.push({ px, panelW, pStart, pEnd, panelSpan });
+
+        const xProf  = px + subCols.profEnd;
+        const xLitho = px + subCols.litho.x;
+        const xStrat = px + subCols.strat.x;
+        const xDiam  = px + subCols.diam.x;
+        const xRqd   = px + subCols.rqd.x;
+
+        svg += `<text x="${xProf + 4}" y="${plotTop - 10}" text-anchor="end" font-size="10.5" font-weight="700" fill="#0f172a">Prof. (m)</text>`;
+        svg += `<text x="${xLitho + subCols.litho.w / 2}" y="${plotTop - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Litho</text>`;
+        svg += `<text x="${xStrat + subCols.strat.w / 2}" y="${plotTop - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Strat</text>`;
+        svg += `<text x="${xDiam + subCols.diam.w / 2}" y="${plotTop - 10}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Carotte Ø</text>`;
+
+        // En-tête RQD (%) uniquement (sans TCR)
+        svg += `<text x="${xRqd + subCols.rqd.w / 2}" y="${plotTop - 19}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">RQD (%)</text>`;
+        [0, 50, 100].forEach(pct => {
+          const rx = xRqd + (pct / 100) * subCols.rqd.w;
+          const rAnchor = pct === 0 ? 'start' : (pct === 100 ? 'end' : 'middle');
+          const labelX  = pct === 0 ? rx + 1 : (pct === 100 ? rx - 1 : rx);
+          svg += `<text x="${labelX}" y="${plotTop - 5}" text-anchor="${rAnchor}" font-size="8.5" fill="#334155">${pct}</text>`;
+          svg += `<line x1="${rx}" y1="${plotTop - 3}" x2="${rx}" y2="${plotTop}" stroke="#334155" stroke-width="0.8"/>`;
+        });
+
+        // Graduations Prof. (m)
+        const firstTick = Math.ceil(pStart / minorTickStep) * minorTickStep;
+        for (let d = firstTick; d <= pEnd + 1e-6; d += minorTickStep) {
+          const ty = yOf(d);
+          const isMajor = Math.abs(d % majorTickStep) < 1e-4;
+          const tickW = isMajor ? 5 : 2.8;
+          svg += `<line x1="${xProf - tickW}" y1="${ty}" x2="${xProf}" y2="${ty}" stroke="#334155" stroke-width="${isMajor ? '1' : '0.7'}"/>`;
+          if (isMajor) {
+            svg += `<text x="${xProf - 8}" y="${ty + 3.5}" text-anchor="end" font-size="10" fill="#1e293b">${Math.round(d)}</text>`;
+          }
+        }
+
+        // Grille RQD (%)
+        for (let d = Math.ceil(pStart / majorTickStep) * majorTickStep; d <= pEnd + 1e-6; d += majorTickStep) {
+          const gy = yOf(d);
+          svg += `<line x1="${xRqd}" y1="${gy}" x2="${xRqd + subCols.rqd.w}" y2="${gy}" stroke="#e2e8f0" stroke-width="0.7"/>`;
+        }
+        svg += `<line x1="${xRqd + subCols.rqd.w * 0.5}" y1="${plotTop}" x2="${xRqd + subCols.rqd.w * 0.5}" y2="${plotTop + plotH}" stroke="#f1f5f9" stroke-width="0.8"/>`;
+
+        if (pStart < maxDepth) {
+          svg += `<g clip-path="url(#clip-panel-${p})">`;
+
+          // A) PISTE LITHO EN 2 PASSES POUR QUE LES PETITS INTERVALLES NE SOIENT JAMAIS ÉCRASÉS :
+          // Passe 1 : intervalles épais (>= 9 px) en fond
+          // Passe 2 : petits intervalles (< 9 px : veines VQZ, BQZ, BFS, UG, petits bancs) dessinés PAR-DESSUS avec hauteur minimale garantie de 3.2 px !
+          const thickLithos = [];
+          const thinLithos  = [];
+
+          lithology.forEach(seg => {
+            const f = Math.max(pStart, seg.from);
+            const t = Math.min(holeEndInPanel, seg.to);
+            if (t <= f) return;
+            const y1 = yOf(f), y2 = yOf(t), rawH = y2 - y1;
+            if (rawH < 9.5 && seg.code) {
+              thinLithos.push({ seg, f, t, y1, y2, rawH });
+            } else {
+              thickLithos.push({ seg, f, t, y1, y2, rawH });
+            }
+          });
+
+          thickLithos.forEach(({ seg, y1, y2, rawH }) => {
+            const h = Math.max(1.2, rawH);
+            const style = seg.code && LITHO_STYLES[seg.code] ? LITHO_STYLES[seg.code] : null;
+            const fill  = style ? style.color : 'url(#pat-nocode)';
+
+            svg += `<rect x="${xLitho}" y="${y1}" width="${subCols.litho.w}" height="${h}" fill="${fill}" stroke="#334155" stroke-width="0.55"/>`;
+
+            if (style && h >= 11) {
+              const txtCol = isColorDark(style.color) ? '#f8fafc' : '#0f172a';
+              const fs = h < 16 ? 8.5 : 9.5;
+              svg += `<text x="${xLitho + subCols.litho.w / 2}" y="${(y1 + y2) / 2 + fs * 0.35}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="${txtCol}">${escXml(seg.code)}</text>`;
+            }
+          });
+
+          // Dessin en surcouche des petits intervalles (hauteur visuelle min 3.4 px centrée sur la cote réelle + pastille code lisible)
+          const thinCallouts = [];
+          thinLithos.forEach(({ seg, y1, y2, rawH }) => {
+            const midY = (y1 + y2) / 2;
+            const minVisH = Math.max(3.4, rawH);
+            const drawY = midY - minVisH / 2;
+            const style = LITHO_STYLES[seg.code];
+            const fill  = style ? style.color : '#cbd5e1';
+
+            svg += `<rect x="${xLitho}" y="${drawY}" width="${subCols.litho.w}" height="${minVisH}" fill="${fill}" stroke="#0f172a" stroke-width="0.75"/>`;
+            thinCallouts.push({ code: seg.code, from: seg.from, to: seg.to, midY, color: fill });
+          });
+
+          // Étiquettes compactes anti-collision sur le côté droit de la colonne Litho pour identifier chaque petit intervalle !
+          if (uiConfig.showThinCallouts && thinCallouts.length) {
+            let lastBadgeBottom = plotTop + 1;
+            thinCallouts.forEach(tc => {
+              const badgeH = 11.5;
+              const badgeW = Math.max(26, tc.code.length * 5.8 + 8);
+              let badgeY = tc.midY - badgeH / 2;
+              if (badgeY < lastBadgeBottom + 1.5) badgeY = lastBadgeBottom + 1.5;
+              if (badgeY + badgeH > plotTop + plotH - 1) return; // évite de déborder tout en bas
+              lastBadgeBottom = badgeY + badgeH;
+
+              const badgeX = xLitho + subCols.litho.w - badgeW - 2.5;
+              svg += `<line x1="${xLitho + 5}" y1="${tc.midY}" x2="${badgeX}" y2="${badgeY + badgeH / 2}" stroke="#0f172a" stroke-width="0.75"/>`;
+              svg += `<circle cx="${xLitho + 5}" cy="${tc.midY}" r="1.5" fill="#0f172a"/>`;
+              svg += `<rect x="${badgeX}" y="${badgeY}" width="${badgeW}" height="${badgeH}" rx="2.2" fill="#ffffff" fill-opacity="0.94" stroke="#0f172a" stroke-width="0.65"/>`;
+              svg += `<text x="${badgeX + badgeW / 2}" y="${badgeY + 8.4}" text-anchor="middle" font-size="7.4" font-weight="800" fill="#0f172a">${escXml(tc.code)}</text>`;
+            });
+          }
+
+          // B) PISTE STRAT — 100 % BLANCHE (aucune couleur)
+          stratigraphy.forEach(seg => {
+            const f = Math.max(pStart, seg.from);
+            const t = Math.min(holeEndInPanel, seg.to);
+            if (t <= f) return;
+            const y1 = yOf(f), y2 = yOf(t), h = Math.max(1.0, y2 - y1);
+            const hasCode = Boolean(seg.code && ALLOWED_STRATS.has(seg.code));
+            const fill = hasCode ? '#ffffff' : 'url(#pat-nocode)';
+
+            svg += `<rect x="${xStrat}" y="${y1}" width="${subCols.strat.w}" height="${h}" fill="${fill}" stroke="#334155" stroke-width="0.55"/>`;
+
+            if (hasCode && h >= 10) {
+              const fs = h < 15 ? 8.2 : 9.5;
+              svg += `<text x="${xStrat + subCols.strat.w / 2}" y="${(y1 + y2) / 2 + fs * 0.35}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="#0f172a">${escXml(seg.code)}</text>`;
+            }
+          });
+
+          // C) PISTE CAROTTE Ø — 100 % BLANCHE (aucune couleur)
+          diameters.forEach(seg => {
+            const f = Math.max(pStart, seg.from);
+            const t = Math.min(holeEndInPanel, seg.to);
+            if (t <= f) return;
+            const y1 = yOf(f), y2 = yOf(t), h = Math.max(1.0, y2 - y1);
+            const hasDiam = Boolean(seg.diam);
+            const fill = hasDiam ? '#ffffff' : 'url(#pat-nocode)';
+
+            svg += `<rect x="${xDiam}" y="${y1}" width="${subCols.diam.w}" height="${h}" fill="${fill}" stroke="#334155" stroke-width="0.55"/>`;
+
+            if (hasDiam && h >= 11) {
+              const fs = h < 16 ? 8.5 : 9.5;
+              svg += `<text x="${xDiam + subCols.diam.w / 2}" y="${(y1 + y2) / 2 + fs * 0.35}" text-anchor="middle" font-size="${fs}" font-weight="600" fill="#0f172a">${escXml(seg.diam)}</text>`;
+            }
+          });
+
+          // D) PISTE RQD (%) — Plafonné à 100 %, sans aucune alerte "> 100"
+          runs.forEach(run => {
+            const f = Math.max(pStart, run.from);
+            const t = Math.min(holeEndInPanel, run.to);
+            if (t <= f || run.rqdPct === null || isNaN(run.rqdPct)) return;
+
+            const rqdVal = clampRqd(run.rqdPct);
+            const y1 = yOf(f), y2 = yOf(t), h = Math.max(1.4, y2 - y1);
+            const barW = Math.max(rqdVal > 0 ? 1.8 : 0, (rqdVal / 100) * subCols.rqd.w);
+            const rStyle = getRqdStyle(rqdVal);
+
+            if (barW > 0 && rStyle) {
+              svg += `<rect x="${xRqd}" y="${y1}" width="${barW}" height="${h}" fill="${rStyle.color}" stroke="#334155" stroke-width="0.4"/>`;
+            } else if (rqdVal === 0) {
+              svg += `<line x1="${xRqd + 1.2}" y1="${y1}" x2="${xRqd + 1.2}" y2="${y1 + h}" stroke="#d93829" stroke-width="2.4"/>`;
+            }
+
+            if (uiConfig.showBarValues && h >= 9.5) {
+              const inside = barW >= 24;
+              const tx = inside ? (xRqd + barW - 3) : (xRqd + barW + 3);
+              const anchor = inside ? 'end' : 'start';
+              const txtCol = inside && rStyle && !rStyle.textDark ? '#ffffff' : '#0f172a';
+              svg += `<text x="${tx}" y="${(y1 + y2) / 2 + 2.8}" text-anchor="${anchor}" font-size="7.8" font-weight="600" fill="${txtCol}">${rqdVal}</text>`;
+            }
+          });
+
+          svg += `</g>`;
+        }
+
+        // Cadres extérieurs des 4 pistes (Litho, Strat, Carotte Ø, RQD %)
+        svg += `<rect x="${xLitho}" y="${plotTop}" width="${subCols.litho.w}" height="${plotH}" fill="none" stroke="#334155" stroke-width="0.85"/>`;
+        svg += `<rect x="${xStrat}" y="${plotTop}" width="${subCols.strat.w}" height="${plotH}" fill="none" stroke="#334155" stroke-width="0.85"/>`;
+        svg += `<rect x="${xDiam}" y="${plotTop}" width="${subCols.diam.w}" height="${plotH}" fill="none" stroke="#334155" stroke-width="0.85"/>`;
+        svg += `<rect x="${xRqd}" y="${plotTop}" width="${subCols.rqd.w}" height="${plotH}" fill="none" stroke="#334155" stroke-width="0.85"/>`;
+
+        svg += `<rect class="panel-hit" data-panel="${p}" x="${px}" y="${plotTop}" width="${panelW}" height="${plotH}" fill="transparent" style="cursor:crosshair;"/>`;
+      }
+
+      // =======================================================================
+      // LÉGENDE ÉPURÉE EN 2 LIGNES UNIQUEMENT :
+      //   1. Lithologie (9 couleurs officielles + sans code)
+      //   2. RQD (%) (5 classes de 0 à 100%, SANS boîte "> 100", SANS Strat, SANS Carotte Ø)
+      // =======================================================================
+      const legLabelX = marginL + 8;
+      const legItemsX = marginL + 104;
+      const itemStepX = 76;
+
+      const row1Y = legendTop;
+      svg += `<text x="${legLabelX}" y="${row1Y + 14}" font-size="11" font-weight="700" fill="#0f172a">Lithologie</text>`;
+      LITHO_ORDER.forEach((code, idx) => {
+        const bx = legItemsX + idx * itemStepX;
+        svg += `<rect x="${bx}" y="${row1Y}" width="20" height="20" fill="${LITHO_STYLES[code].color}" stroke="#334155" stroke-width="0.8"/>`;
+        svg += `<text x="${bx + 26}" y="${row1Y + 14}" font-size="10" fill="#1e293b">${code}</text>`;
+      });
+      const ncX = legItemsX + LITHO_ORDER.length * itemStepX;
+      svg += `<rect x="${ncX}" y="${row1Y}" width="20" height="20" fill="url(#pat-nocode)" stroke="#334155" stroke-width="0.8"/>`;
+      svg += `<text x="${ncX + 26}" y="${row1Y + 14}" font-size="10" fill="#1e293b">sans code</text>`;
+
+      const row2Y = legendTop + 30;
+      svg += `<text x="${legLabelX}" y="${row2Y + 14}" font-size="11" font-weight="700" fill="#0f172a">RQD (%)</text>`;
+      [
+        { label: '< 25',  color: '#d93829' },
+        { label: '25–50', color: '#f57c35' },
+        { label: '50–75', color: '#fed976' },
+        { label: '75–90', color: '#99d959' },
+        { label: '≥ 90',  color: '#1b8a44' }
+      ].forEach((it, idx) => {
+        const bx = legItemsX + idx * itemStepX;
+        svg += `<rect x="${bx}" y="${row2Y}" width="20" height="20" fill="${it.color}" stroke="#334155" stroke-width="0.8"/>`;
+        svg += `<text x="${bx + 26}" y="${row2Y + 14}" font-size="10" fill="#1e293b">${it.label}</text>`;
+      });
+
+      const footNote = `Stratigraphie (ND, SIO, COL, BVR) & Carotte Ø affichées en clair dans leurs colonnes. Hachuré = champ non renseigné. Prof. finale : ${maxDepth.toFixed(2)} m.`;
+      svg += `<text x="${legLabelX}" y="${row2Y + 40}" font-size="9.5" fill="#64748b">${escXml(footNote)}</text>`;
+
+      svg += `<line id="svg-hover-line" x1="0" y1="0" x2="0" y2="0" stroke="#0f172a" stroke-width="1.2" stroke-dasharray="4,3" style="display:none; pointer-events:none;"/>`;
+      svg += `</svg>`;
+
+      wrapper.innerHTML = svg;
+      document.getElementById('canvas-dim-info').textContent = `${W} × ${H} px (${numCols} panneau${numCols > 1 ? 'x' : ''} de ${panelSpan} m)`;
+
+      bindPanelHover(ds, panelsMetaForHover, plotTop, plotH);
+    }
+
+    function bindPanelHover(ds, panelsMeta, plotTop, plotH) {
+      const svgEl = document.getElementById('multi-panel-svg');
+      const hoverLine = document.getElementById('svg-hover-line');
+      const readout = document.getElementById('hover-readout');
+      if (!svgEl) return;
+
+      svgEl.querySelectorAll('.panel-hit').forEach(hit => {
+        const pIdx = Number(hit.dataset.panel);
+        const pm = panelsMeta[pIdx];
+
+        hit.addEventListener('mousemove', (e) => {
+          const rect = svgEl.getBoundingClientRect();
+          if (!rect.height) return;
+          const svgY = (e.clientY - rect.top) * (svgEl.viewBox.baseVal.height / rect.height);
+          const depth = pm.pStart + ((svgY - plotTop) / plotH) * pm.panelSpan;
+
+          if (depth < 0 || depth > ds.meta.maxDepth) {
+            hoverLine.style.display = 'none';
+            readout.textContent = `Hors sondage (${depth.toFixed(1)} m > Prof. finale ${ds.meta.maxDepth.toFixed(2)} m)`;
+            return;
+          }
+
+          hoverLine.style.display = 'block';
+          hoverLine.setAttribute('x1', pm.px + 46);
+          hoverLine.setAttribute('x2', pm.px + pm.panelW - 10);
+          hoverLine.setAttribute('y1', svgY);
+          hoverLine.setAttribute('y2', svgY);
+
+          // Priorité au petit intervalle s'il y en a un tout proche sous le curseur
+          const tol = pm.panelSpan * 0.003;
+          const l = ds.lithology.find(x => (x.to - x.from) < 3 && depth >= x.from - tol && depth <= x.to + tol)
+                 || ds.lithology.find(x => depth >= x.from && depth <= x.to);
+          const s = ds.stratigraphy.find(x => depth >= x.from && depth <= x.to);
+          const d = ds.diameters.find(x => depth >= x.from && depth <= x.to);
+          const r = ds.runs.find(x => depth >= x.from && depth <= x.to);
+
+          const lTxt = l && l.code ? `${l.code} [${l.from.toFixed(1)}–${l.to.toFixed(1)}m]` : 'sans code';
+          const sTxt = s && s.code ? s.code : 'sans code';
+          const dTxt = d && d.diam ? d.diam : (r && r.diam ? r.diam : '—');
+          const rqdVal = r ? clampRqd(r.rqdPct) : null;
+          const rqdTxt = rqdVal !== null ? `${rqdVal}%` : 'non mesuré';
+
+          readout.innerHTML =
+            `<strong class="text-amber-300">${depth.toFixed(2)} m</strong>  •  ` +
+            `Litho : <strong class="text-white">${escXml(lTxt)}</strong>  •  ` +
+            `Strat : <strong class="text-white">${escXml(sTxt)}</strong>  •  ` +
+            `Carotte Ø : <strong class="text-sky-300">${escXml(dTxt)}</strong>  •  ` +
+            `RQD : <strong class="text-emerald-300">${rqdTxt}</strong>`;
+        });
+
+        hit.addEventListener('mouseleave', () => {
+          hoverLine.style.display = 'none';
+        });
+      });
+    }
+
+    // =========================================================================
+    // 8. IMPORT PDF DE SECOURS & EXPORT PNG HAUTE RÉSOLUTION
+    // =========================================================================
+    async function processFallbackPDF(file) {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const numPages = pdf.numPages;
+      const holeId = file.name.replace(/\.pdf$/i, '').replace(/^LogMx/i, '').trim().toUpperCase();
+
+      const lithoObs = [], stratObs = [], diamObs = [], runObs = [];
+      let runningMax = 0;
+
+      for (let p = 1; p <= numPages; p++) {
+        const page = await pdf.getPage(p);
+        const vp = page.getViewport({ scale: 1.0 });
+        const content = await page.getTextContent();
+        const items = content.items.filter(it => it.str && it.str.trim()).map(it => {
+          const tx = pdfjsLib.Util.transform(vp.transform, it.transform);
+          return { str: it.str.trim(), nx: tx[4] / vp.width, ny: tx[5] / vp.height };
+        });
+
+        const ticks = items
+          .filter(t => t.nx < 0.16 && !matchAllowedLitho(t.str))
+          .map(t => ({ d: parseNum(t.str.replace(/-$/, '')), ny: t.ny }))
+          .filter(t => t.d !== null && t.d >= 0 && t.d <= 2500)
+          .sort((a, b) => a.ny - b.ny);
+
+        let slope = 14 / 0.85, intercept = runningMax;
+        if (ticks.length >= 2) {
+          const a = ticks[0], b = ticks[ticks.length - 1];
+          if (b.ny > a.ny + 0.05 && b.d > a.d) {
+            slope = (b.d - a.d) / (b.ny - a.ny);
+            intercept = a.d - slope * a.ny;
+          }
+        }
+        const nyToD = (ny) => Math.max(0, Number((slope * ny + intercept).toFixed(2)));
+
+        items.forEach(t => {
+          if (t.ny < 0.05 || t.ny > 0.96) return;
+          const d = nyToD(t.ny);
+          const lc = t.nx < 0.28 ? matchAllowedLitho(t.str) : null;
+          const sc = (t.nx > 0.15 && t.nx < 0.45) ? matchAllowedStrat(t.str) : null;
+          const dc = (t.nx > 0.40 && t.nx < 0.72) ? matchKnownDiam(t.str) : null;
+
+          if (lc) lithoObs.push({ d, code: lc });
+          else if (sc) stratObs.push({ d, code: sc });
+          else if (dc) diamObs.push({ d, diam: dc });
+          else if (t.nx > 0.80) {
+            const num = parseNum(t.str);
+            if (num !== null && num <= 125) {
+              let row = runObs.find(r => Math.abs(r.d - d) < 0.35);
+              if (!row) { row = { d, rqdPct: null }; runObs.push(row); }
+              row.rqdPct = clampRqd(num);
+            }
+          }
+          if (d > runningMax && (lc || sc || dc)) runningMax = d;
+        });
+        ticks.forEach(tk => { if (tk.d > runningMax) runningMax = tk.d; });
+      }
+
+      const maxD = Math.max(10, Number(runningMax.toFixed(2)));
+      const ptsToSegs = (arr, key) => {
+        if (!arr.length) return [{ from: 0, to: maxD, [key]: null }];
+        const s = [...arr].sort((a, b) => a.d - b.d);
+        return s.map((curr, i) => ({
+          from: i === 0 ? 0 : Number(((s[i - 1].d + curr.d) / 2).toFixed(2)),
+          to:   i === s.length - 1 ? maxD : Number(((curr.d + s[i + 1].d) / 2).toFixed(2)),
+          [key]: curr[key]
+        })).filter(x => x.to > x.from);
+      };
+
+      const diamsTrack = buildCleanTrack(ptsToSegs(diamObs, 'diam'), 'diam', maxD, true);
+      runObs.sort((a, b) => a.d - b.d);
+      const dedup = [];
+      runObs.forEach(r => {
+        const prev = dedup[dedup.length - 1];
+        if (prev && prev.rqdPct === r.rqdPct && Math.abs(r.d - prev.d) < 3.0) return;
+        dedup.push(r);
+      });
+      const runs = dedup.map((r, i) => {
+        const from = i === 0 ? 0 : Number(((dedup[i - 1].d + r.d) / 2).toFixed(2));
+        const to   = i === dedup.length - 1 ? maxD : Number(((r.d + dedup[i + 1].d) / 2).toFixed(2));
+        const dm = diamsTrack.find(x => r.d >= x.from && r.d <= x.to)?.diam || 'HQ';
+        return { from, to, diam: dm, rqdPct: clampRqd(r.rqdPct) };
+      });
+
+      holesDatabase.set(holeId, {
+        meta: {
+          holeId,
+          project: uiConfig.projectOverride || 'Beauvoir',
+          activity: uiConfig.activityOverride || 'BVR Drilling NEW',
+          exportDate: new Date().toLocaleDateString('fr-FR'),
+          methodLabel: 'Carottage (CORE)',
+          maxDepth: maxD,
+          sourceLabel: `PDF (${file.name})`
+        },
+        lithology: buildCleanTrack(ptsToSegs(lithoObs, 'code'), 'code', maxD, true),
+        stratigraphy: buildCleanTrack(ptsToSegs(stratObs, 'code'), 'code', maxD, true),
+        diameters: diamsTrack,
+        runs,
+        diagLog: `PDF ${file.name} importé (${numPages} pages).`
+      });
+
+      activeHoleId = holeId;
+      refreshHoleSelectorWidget();
+      showToast(`PDF importé : ${holeId} (0 – ${maxD} m)`);
+    }
+
+    function downloadActiveLogPNG() {
+      const svgEl = document.getElementById('multi-panel-svg');
+      if (!svgEl) return;
+
+      const clone = svgEl.cloneNode(true);
+      const hl = clone.querySelector('#svg-hover-line');
+      if (hl) hl.remove();
+      clone.querySelectorAll('.panel-hit').forEach(el => el.remove());
+
+      const w = Number(clone.getAttribute('width')) || 1200;
+      const h = Number(clone.getAttribute('height')) || 1050;
+      const scale = 2.5;
+
+      const serializer = new XMLSerializer();
+      let svgStr = serializer.serializeToString(clone);
+      if (!svgStr.includes('xmlns="http://www.w3.org/2000/svg"')) {
+        svgStr = svgStr.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+      }
+
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+
+        const safeId = (activeHoleId || 'Sondage').replace(/[^a-zA-Z0-9_-]/g, '_');
+        const fileName = `${safeId}_log.png`;
+
+        canvas.toBlob((pngBlob) => {
+          if (!pngBlob) { showToast('Erreur de création PNG', true); return; }
+          const pngUrl = URL.createObjectURL(pngBlob);
+          const a = document.createElement('a');
+          a.download = fileName;
+          a.href = pngUrl;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(pngUrl), 2000);
+          showToast(`PNG téléchargé : ${fileName}`);
+        }, 'image/png');
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        showToast('Échec du rendu PNG.', true);
+      };
+      img.src = url;
+    }
+
+    function exportActiveHoleCSV() {
+      const ds = holesDatabase.get(activeHoleId);
+      if (!ds) return;
+      const lines = ['Hole_ID;From;To;Litho;Strat;Carotte_Diam;RQD_pct'];
+      const cuts = new Set([0, ds.meta.maxDepth]);
+      ds.lithology.forEach(x => { cuts.add(x.from); cuts.add(x.to); });
+      ds.runs.forEach(x => { cuts.add(x.from); cuts.add(x.to); });
+      const sorted = [...cuts].sort((a, b) => a - b);
+
+      for (let i = 0; i < sorted.length - 1; i++) {
+        const f = sorted[i], t = sorted[i + 1];
+        if (t - f < 0.01) continue;
+        const mid = (f + t) / 2;
+        const l = ds.lithology.find(x => mid >= x.from && mid <= x.to);
+        const s = ds.stratigraphy.find(x => mid >= x.from && mid <= x.to);
+        const d = ds.diameters.find(x => mid >= x.from && mid <= x.to);
+        const r = ds.runs.find(x => mid >= x.from && mid <= x.to);
+        const rqdVal = r ? clampRqd(r.rqdPct) : null;
+        lines.push([
+          ds.meta.holeId,
+          f.toFixed(2),
+          t.toFixed(2),
+          l && l.code ? l.code : '',
+          s && s.code ? s.code : '',
+          d && d.diam ? d.diam : (r && r.diam ? r.diam : ''),
+          rqdVal !== null ? rqdVal : ''
+        ].join(';'));
+      }
+
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${ds.meta.holeId}_export.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function buildColorPickerDrawer() {
+      const grid = document.getElementById('litho-color-grid');
+      grid.innerHTML = '';
+      LITHO_ORDER.forEach(code => {
+        const st = LITHO_STYLES[code];
+        const lbl = document.createElement('label');
+        lbl.className = 'flex items-center gap-2 p-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer';
+        lbl.innerHTML = `
+          <span class="w-5 h-5 rounded border border-slate-700 shrink-0" style="background:${st.color}"></span>
+          <div class="truncate">
+            <div class="text-xs font-extrabold text-slate-900">${code}</div>
+            <div class="text-[10px] text-slate-500 truncate">${st.name}</div>
+          </div>
+        `;
+        const inp = document.createElement('input');
+        inp.type = 'color';
+        inp.value = st.color;
+        inp.className = 'sr-only';
+        inp.addEventListener('input', (e) => {
+          LITHO_STYLES[code].color = e.target.value;
+          lbl.querySelector('span').style.backgroundColor = e.target.value;
+          if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+        });
+        lbl.appendChild(inp);
+        grid.appendChild(lbl);
+      });
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 px-4 py-2.5 rounded-xl shadow-xl border text-xs sm:text-sm font-semibold z-50 ${
+        isError ? 'bg-red-950 text-red-100 border-red-700' : 'bg-slate-900 text-white border-slate-700'
+      }`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+
+    // =========================================================================
+    // 9. INITIALISATION & ÉVÉNEMENTS UTILISATEUR
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      buildColorPickerDrawer();
+      loadDemoMultiHoles();
+
+      // Entrée 1 : CSV Litho
+      const inCsvLitho = document.getElementById('input-csv-litho');
+      document.getElementById('card-csv-litho').addEventListener('click', () => inCsvLitho.click());
+      inCsvLitho.addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          await loadUserCsv(f, 'litho');
+          showToast(`CSV Lithologie chargé (${rawStore.lithoByHole.size} sondages)`);
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          inCsvLitho.value = '';
+        }
+      });
+
+      // Entrée 2 : CSV Géotech
+      const inCsvGeotech = document.getElementById('input-csv-geotech');
+      document.getElementById('card-csv-geotech').addEventListener('click', () => inCsvGeotech.click());
+      inCsvGeotech.addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try {
+          await loadUserCsv(f, 'geotech');
+          showToast(`CSV Géotech chargé (${rawStore.geotechByHole.size} sondages)`);
+        } catch (err) {
+          showToast(err.message, true);
+        } finally {
+          inCsvGeotech.value = '';
+        }
+      });
+
+      // Glisser-déposer global
+      const dropOverlay = document.getElementById('drop-overlay');
+      window.addEventListener('dragover', (e) => { e.preventDefault(); dropOverlay.classList.add('active'); });
+      window.addEventListener('dragleave', (e) => { if (e.relatedTarget === null) dropOverlay.classList.remove('active'); });
+      window.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        dropOverlay.classList.remove('active');
+        const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []);
+        if (!files.length) return;
+
+        const csvs = files.filter(f => /\.(csv|tsv|txt)$/i.test(f.name));
+        const pdf  = files.find(f => /\.pdf$/i.test(f.name));
+
+        try {
+          if (csvs.length) {
+            for (const cFile of csvs) {
+              await loadUserCsv(cFile, 'auto');
+            }
+            showToast(`${csvs.length} fichier(s) CSV importé(s) — ${holesDatabase.size} sondages prêts !`);
+          } else if (pdf) {
+            await processFallbackPDF(pdf);
+          } else {
+            showToast('Déposez des fichiers .csv (Litho / Géotech) ou un .pdf', true);
+          }
+        } catch (err) {
+          showToast(err.message, true);
+        }
+      });
+
+      // Boutons du Mapper manuel de colonnes CSV
+      const mapperDrawer = document.getElementById('csv-mapper-drawer');
+      const toggleMapper = () => mapperDrawer.classList.toggle('hidden');
+      document.getElementById('btn-open-mapper').addEventListener('click', toggleMapper);
+      document.getElementById('btn-banner-mapper').addEventListener('click', () => mapperDrawer.classList.remove('hidden'));
+      document.getElementById('btn-close-mapper').addEventListener('click', () => mapperDrawer.classList.add('hidden'));
+      document.getElementById('btn-apply-mapping').addEventListener('click', applyManualMappingFromUI);
+
+      // Sélecteur de sondage
+      const selectEl = document.getElementById('hole-select');
+      selectEl.addEventListener('change', (e) => {
+        if (e.target.value) selectHole(e.target.value);
+      });
+
+      document.getElementById('hole-search-input').addEventListener('input', () => {
+        refreshHoleSelectorWidget();
+      });
+
+      const stepHole = (delta) => {
+        const opts = Array.from(selectEl.options).map(o => o.value).filter(Boolean);
+        if (!opts.length) return;
+        const idx = opts.indexOf(activeHoleId);
+        const nextIdx = (idx + delta + opts.length) % opts.length;
+        selectHole(opts[nextIdx]);
+      };
+      document.getElementById('btn-prev-hole').addEventListener('click', () => stepHole(-1));
+      document.getElementById('btn-next-hole').addEventListener('click', () => stepHole(1));
+
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        document.getElementById('hole-search-input').value = '';
+        loadDemoMultiHoles();
+        showToast('Exemples de démonstration rechargés');
+      });
+
+      // Options visuelles
+      document.getElementById('select-cols').addEventListener('change', (e) => {
+        uiConfig.numCols = Number(e.target.value) || 3;
+        if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+      });
+
+      const spanInput = document.getElementById('input-panel-span');
+      spanInput.addEventListener('change', () => {
+        const val = parseNum(spanInput.value);
+        uiConfig.manualPanelSpan = (val && val >= 10) ? val : null;
+        if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+      });
+      document.getElementById('btn-auto-span').addEventListener('click', () => {
+        spanInput.value = '';
+        uiConfig.manualPanelSpan = null;
+        if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+      });
+
+      document.getElementById('input-meta-project').addEventListener('input', (e) => {
+        uiConfig.projectOverride = e.target.value.trim();
+        document.getElementById('hdr-project').textContent = `Projet ${uiConfig.projectOverride || 'Beauvoir'}`;
+        if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+      });
+      document.getElementById('input-meta-activity').addEventListener('input', (e) => {
+        uiConfig.activityOverride = e.target.value.trim();
+        if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+      });
+
+      document.getElementById('toggle-thin-callouts').addEventListener('change', (e) => {
+        uiConfig.showThinCallouts = e.target.checked;
+        if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+      });
+      document.getElementById('toggle-bar-values').addEventListener('change', (e) => {
+        uiConfig.showBarValues = e.target.checked;
+        if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+      });
+
+      // Tiroir couleurs
+      const colorDrawer = document.getElementById('color-drawer');
+      document.getElementById('btn-edit-colors').addEventListener('click', () => {
+        colorDrawer.classList.toggle('hidden');
+      });
+      document.getElementById('btn-reset-colors').addEventListener('click', () => {
+        LITHO_ORDER.forEach(c => { LITHO_STYLES[c].color = DEFAULT_LITHO_COLORS[c]; });
+        buildColorPickerDrawer();
+        if (holesDatabase.has(activeHoleId)) renderMultiPanelLogSVG(holesDatabase.get(activeHoleId));
+        showToast('Couleurs officielles rétablies');
+      });
+
+      // PDF de secours
+      const pdfInput = document.getElementById('pdf-file-input');
+      document.getElementById('btn-import-pdf').addEventListener('click', () => pdfInput.click());
+      pdfInput.addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        try { await processFallbackPDF(f); }
+        catch (err) { showToast(`Erreur PDF : ${err.message}`, true); }
+        finally { pdfInput.value = ''; }
+      });
+
+      // Export PNG & Modale Diagnostic
+      document.getElementById('btn-export-png').addEventListener('click', downloadActiveLogPNG);
+      document.getElementById('btn-export-hole-csv').addEventListener('click', exportActiveHoleCSV);
+
+      const diagModal = document.getElementById('diag-modal');
+      document.getElementById('btn-diagnostic').addEventListener('click', () => {
+        diagModal.classList.remove('hidden');
+        diagModal.classList.add('flex');
+      });
+      document.getElementById('btn-close-diag').addEventListener('click', () => {
+        diagModal.classList.add('hidden');
+        diagModal.classList.remove('flex');
+      });
+      diagModal.addEventListener('click', (e) => {
+        if (e.target === diagModal) {
+          diagModal.classList.add('hidden');
+          diagModal.classList.remove('flex');
+        }
+      });
+    });
+  </script>
+</body>
+</html>
